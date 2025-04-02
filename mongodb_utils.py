@@ -1,0 +1,72 @@
+from pymongo import MongoClient
+from pprint import pprint
+
+
+def get_db(database_name : str = 'academicworld', hostname: str = 'localhost', port: int = 27017) :
+    client = MongoClient(hostname, port)
+
+    db = client[database_name]
+
+    return db
+
+def get_collection(db , collection_name : str):
+    return db[collection_name]
+
+def print_document(doc):
+    pprint(doc)
+
+def print_mongo_result_docs(result_docs):
+    for doc in result_docs:
+        print_document(doc)
+
+'''
+A function to examine the first few items of a collection
+to get a feel of the data
+similar to Pandas' head() funcion
+'''
+def head(collection, limit : int = 10):
+    collection_items = collection.find().limit(limit)
+
+    for doc in collection_items:
+        print_document(doc)
+
+'''
+Use the debug flag to test proof of concept
+so that a query criterion can be checked without having to
+traverse the entire database
+'''
+def mongo_find(collection, criterion : dict, debug: bool = False, debug_limit = 10) :
+    
+    if debug:
+        return collection.find(criterion).limit(debug_limit)
+    
+    return collection.find(criterion)
+
+def mongo_aggregate(collection, pipeline: list[dict]):
+    return collection.aggregate(pipeline)
+
+if __name__ == "__main__":
+    print('test mongodb')
+
+    academicWorld = get_db()
+    
+    faculty = get_collection(academicWorld, "faculty")
+    
+    print("First 5 faculty items:")
+    head(faculty, 5)
+
+    kcchang = mongo_find(faculty, {"name": "Kevin Chenchuan Chang"})
+
+    print("Finding Kevin Chang in Faculty ...")
+    print_mongo_result_docs(kcchang)
+
+    match_unwind_pipeline = [{"$match":{"name": "Kevin Chenchuan Chang"}}, 
+                    {"$project":{"_id": 0, "name":1, "publication":"$publications"}},
+                    {"$unwind":{"path":"$publication"}}]
+    
+    kcchang_pubs = mongo_aggregate(faculty, match_unwind_pipeline)
+
+    print('What are Kevin\'s publications?')
+    print_mongo_result_docs(kcchang_pubs)
+
+    print('completed mongodb test')
