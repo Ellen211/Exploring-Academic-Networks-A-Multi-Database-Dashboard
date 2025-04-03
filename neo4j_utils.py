@@ -37,7 +37,6 @@ def execute_query(driver: Driver, database_name: str,
     return records
 
 if __name__ == "__main__":
-
     
     print('test neo4j')
 
