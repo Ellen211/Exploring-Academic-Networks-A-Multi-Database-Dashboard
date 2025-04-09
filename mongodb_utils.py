@@ -35,12 +35,22 @@ Use the debug flag to test proof of concept
 so that a query criterion can be checked without having to
 traverse the entire database
 '''
-def mongo_find(collection, criterion : dict, debug: bool = False, debug_limit = 10) :
+def mongo_find(collection, criterion : dict, use_limit: bool = False, debug_limit = 10) :
     
-    if debug:
+    if use_limit:
         return collection.find(criterion).limit(debug_limit)
     
     return collection.find(criterion)
+
+def get_faculty_profile(db, faculty_name: str):
+    faculty_coll = get_collection(db, "faculty")
+    match_criterion = {"name": faculty_name}
+    
+    #should project actual attributes we want
+    result = mongo_find(faculty_coll, match_criterion, True, 1)
+    
+    return result  
+
 
 def mongo_aggregate(collection, pipeline: list[dict]):
     return collection.aggregate(pipeline)
@@ -68,5 +78,10 @@ if __name__ == "__main__":
 
     print('What are Kevin\'s publications?')
     print_mongo_result_docs(kcchang_pubs)
+
+    print('Get professor profile for Kevin Chenchuan Chang')
+
+    kcchang_profile = get_faculty_profile(academicWorld, "Kevin Chenchuan Chang")
+    print_mongo_result_docs(kcchang_profile)
 
     print('completed mongodb test')

@@ -36,6 +36,28 @@ def execute_query(driver: Driver, database_name: str,
     
     return records
 
+def faculty_keyword_lookup_stated_interests(driver: Driver, keyword: str) -> EagerResult:
+    keyword_query = '''MATCH (f:FACULTY) -[:INTERESTED_IN]->(k:KEYWORD{name:"'''+ keyword +'''"}) 
+    WITH trim(f.name) AS faculty_name 
+    RETURN faculty_name 
+    ORDER BY faculty_name;'''
+
+    records = execute_query(driver, "academicworld", keyword_query)
+
+    return records
+
+def faculty_keyword_lookup_citations(driver: Driver, keyword: str, max_results: int = 10) -> EagerResult:
+    keyword_query = '''MATCH (f:FACULTY)-[:PUBLISH]->(p:PUBLICATION)-
+    [:LABEL_BY]->(k:KEYWORD{name:"''' + keyword + '''"}) 
+    WITH trim(f.name) AS faculty_name, sum(p.numCitations) AS total_cit 
+    WHERE total_cit > 0 RETURN faculty_name, total_cit 
+    ORDER BY total_cit DESC, faculty_name 
+    LIMIT ''' + str(max_results) + ''';'''
+
+    records = execute_query(driver, "academicworld", keyword_query)
+
+    return records
+
 if __name__ == "__main__":
     
     print('test neo4j')
@@ -55,6 +77,16 @@ if __name__ == "__main__":
     uiuc_profs = execute_query(db, "academicworld", uiuc_profs_query)
 
     print_neo4j_result(uiuc_profs)
+
+    print('Keywork prof lookup - stated interests:')
+    data_mining_stated = faculty_keyword_lookup_stated_interests(db, "data mining") 
+
+    print_neo4j_result(data_mining_stated)
+
+    print('Keywork prof lookup - by num citations:')
+    data_mining_citations = faculty_keyword_lookup_citations(db, "data mining") 
+
+    print_neo4j_result(data_mining_citations)   
 
     print('test neo4j complete')
     
