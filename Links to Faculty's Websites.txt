@@ -1,4 +1,12 @@
-faculty.id = 27; link to website = https://www.cs.rochester.edu/u/www/u/james/
-faculty.id = 312; link to website = https://tech.cornell.edu/people/serge-belongie/
-faculty.id = 308; link to website = https://tech.cornell.edu/people/shiri-azenkot/
-faculty.id = 36; link to website = http://www.sas.rochester.edu/bcs/people/faculty/jacobs_robert/
+faculty.id = 27;    link to website = https://www.cs.rochester.edu/u/www/u/james/
+                    Publication Title = 
+                    Link to publication = 
+faculty.id = 312;   link to website = https://tech.cornell.edu/people/serge-belongie/
+                    Publication Title = 
+                    Link to publication = 
+faculty.id = 308;   link to website = https://tech.cornell.edu/people/shiri-azenkot/
+                    Publication Title = 
+                    Link to publication = 
+faculty.id = 36;    link to website = http://www.sas.rochester.edu/bcs/people/faculty/jacobs_robert/
+                    Publication Title = 
+                    Link to publication = 
