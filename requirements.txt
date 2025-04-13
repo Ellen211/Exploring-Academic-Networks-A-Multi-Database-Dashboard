@@ -1,0 +1,4 @@
+fastapi==0.115.12
+mysql_connector_python==9.2.0
+neo4j==5.28.1
+pymongo==4.12.0
