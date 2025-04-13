@@ -47,8 +47,8 @@ def get_faculty_profile(db, faculty_name: str):
     match_criterion = {"name": faculty_name}
     
     #should project actual attributes we want
-    result = mongo_find(faculty_coll, match_criterion, True, 1)
-    
+    result = faculty_coll.find_one(match_criterion)
+
     return result  
 
 
@@ -82,6 +82,6 @@ if __name__ == "__main__":
     print('Get professor profile for Kevin Chenchuan Chang')
 
     kcchang_profile = get_faculty_profile(academicWorld, "Kevin Chenchuan Chang")
-    print_mongo_result_docs(kcchang_profile)
+    print_document(kcchang_profile)
 
     print('completed mongodb test')

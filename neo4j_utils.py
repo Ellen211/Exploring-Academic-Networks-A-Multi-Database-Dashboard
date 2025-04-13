@@ -1,7 +1,7 @@
 from neo4j import GraphDatabase, RoutingControl, Driver, EagerResult
 from pprint import pprint
 
-def get_db(hostname : str = 'neo4j://localhost', port : int = 7687, 
+def get_neo4j_db(hostname : str = 'neo4j://localhost', port : int = 7687, 
            name: str = 'neo4j', pw : str = 'ilovecs411') -> Driver:
     uri = hostname + ':' + str(port)
     try:
@@ -12,13 +12,16 @@ def get_db(hostname : str = 'neo4j://localhost', port : int = 7687,
         return driver
     except:
         print('Connection to Neo4j failed')
-    
 
     return None
 
 def print_neo4j_result(records: EagerResult):
     for record in records:
         pprint(record)
+
+def jsonify_neo4j_result(records: EagerResult):
+    json_data = [r.data() for r in records]
+    return json_data
 
 def examine_set(driver: Driver, database_name : str, 
     set_name: str, limit : int = 5) -> EagerResult:
@@ -39,20 +42,19 @@ def execute_query(driver: Driver, database_name: str,
 def faculty_keyword_lookup_stated_interests(driver: Driver, keyword: str, max_results: int  = 10) -> EagerResult:
     keyword_query = '''MATCH (f:FACULTY) -[ii:INTERESTED_IN]->(k:KEYWORD{name:"'''+ keyword +'''"}) 
     WITH trim(f.name) AS faculty_name, ii.score AS score 
-    RETURN faculty_name 
+    RETURN faculty_name, score 
     ORDER BY score DESC
     LIMIT ''' + str(max_results) + ''';'''
 
     records = execute_query(driver, "academicworld", keyword_query)
-
     return records
 
 def faculty_keyword_lookup_citations(driver: Driver, keyword: str, max_results: int = 10) -> EagerResult:
     keyword_query = '''MATCH (f:FACULTY)-[:PUBLISH]->(p:PUBLICATION)-
     [:LABEL_BY]->(k:KEYWORD{name:"''' + keyword + '''"}) 
-    WITH trim(f.name) AS faculty_name, sum(p.numCitations) AS total_cit 
-    WHERE total_cit > 0 RETURN faculty_name, total_cit 
-    ORDER BY total_cit DESC, faculty_name 
+    WITH trim(f.name) AS faculty_name, sum(p.numCitations) AS num_citations 
+    WHERE num_citations > 0 RETURN faculty_name, num_citations 
+    ORDER BY num_citations DESC, faculty_name 
     LIMIT ''' + str(max_results) + ''';'''
 
     records = execute_query(driver, "academicworld", keyword_query)
@@ -63,7 +65,7 @@ if __name__ == "__main__":
     
     print('test neo4j')
 
-    db = get_db()
+    db = get_neo4j_db()
     
     univs = examine_set(db, "academicworld", "FACULTY")
 
