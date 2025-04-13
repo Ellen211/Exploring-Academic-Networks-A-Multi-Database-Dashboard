@@ -36,11 +36,12 @@ def execute_query(driver: Driver, database_name: str,
     
     return records
 
-def faculty_keyword_lookup_stated_interests(driver: Driver, keyword: str) -> EagerResult:
-    keyword_query = '''MATCH (f:FACULTY) -[:INTERESTED_IN]->(k:KEYWORD{name:"'''+ keyword +'''"}) 
-    WITH trim(f.name) AS faculty_name 
+def faculty_keyword_lookup_stated_interests(driver: Driver, keyword: str, max_results: int  = 10) -> EagerResult:
+    keyword_query = '''MATCH (f:FACULTY) -[ii:INTERESTED_IN]->(k:KEYWORD{name:"'''+ keyword +'''"}) 
+    WITH trim(f.name) AS faculty_name, ii.score AS score 
     RETURN faculty_name 
-    ORDER BY faculty_name;'''
+    ORDER BY score DESC
+    LIMIT ''' + str(max_results) + ''';'''
 
     records = execute_query(driver, "academicworld", keyword_query)
 
