@@ -1,30 +1,24 @@
-# This file contains utility methods for MySQL operations.
+# This file contains utility methods for MySQL operations
 import mysql.connector
 from mysql.connector import Error 
 from config import database_config  
 
-# Connect to the MySQL database
-def connect_to_database():
-    try:
-        connection = mysql.connector.connect(**database_config)
-        if connection.is_connected():
-            print("Connected to MySQL database successfully\n")
-            return connection
-    except Error as error:
-        print(f"Error: {error}")
-        return None
-    
-# database_connection = connect_to_database()
+# Method to look up a faculty member given their photo_url
+# Sample data to look up
+photo_url = "https://www.cs.rochester.edu/u/www/u/james/home_files/image004.gif"
 
-# Return a simple query to fetch data from the 'faculty' table
-def fetch_faculty_data():
+# need error handling for when the photo_url does not exist in the database
+
+def lookup_photo_url(photo_url):
     try:
         # Establish a connection to the database
         connection = mysql.connector.connect(**database_config)
         cursor = connection.cursor()
         
+        select_query = ("SELECT id, name, research_interest FROM faculty WHERE photo_url = '%s' " % photo_url)
+        
         # Execute a simple query to fetch data from the 'faculty' table
-        cursor.execute("SELECT * FROM faculty LIMIT 1")
+        cursor.execute(select_query)
         
         # Fetch and print the result of the query
         for row in cursor.fetchall():
@@ -40,22 +34,23 @@ def fetch_faculty_data():
             connection.close()
             print("MySQL connection is closed\n")
 
-# Call the function to fetch faculty data
-# fetch_faculty_data()  
+# call the method
+lookup_photo_url(photo_url)
 
-# Look up a faculty member's research interest given their faculty name and a link
-def lookup_research_interest():
+# Method to call a stored procedure 
+def call_stored_procedure():
     try:
         # Establish a connection to the database
         connection = mysql.connector.connect(**database_config)
         cursor = connection.cursor()
         
-        # Execute a simple query to fetch data from the 'faculty' table
-        cursor.execute("SELECT id, name, research_interest FROM faculty WHERE photo_url = https://www.cs.rochester.edu/u/www/u/james/home_files/image004.gif")
+        # Call the stored procedure
+        cursor.callproc('researchInterestPublication')
         
-        # Fetch and print the result of the query
-        for row in cursor.fetchall():
-            print(row)
+        # Fetch and print the result of the stored procedure
+        for result in cursor.stored_results():
+            for row in result.fetchall():
+                print(row)
     
     except Error as error:
         print(f"Error: {error}")
@@ -67,12 +62,30 @@ def lookup_research_interest():
             connection.close()
             print("MySQL connection is closed\n")
 
-# Call the function to fetch faculty data
-# lookup_research_interest()
+# Call the method
+call_stored_procedure()
 
-# Method to insert new publication to the database using a transaction
+# Method to insert a new publication to the database using a transaction
 # Only commit and insert if the publication does not already exist
-# otherwise rollback if the publication already exists or in case of error
+# Rollback if the publication already exists or in case of an error
+
+# Sample data to insert
+'''
+this publication already exists in the database
+
+id = 2696813
+title = "Integrating programming by example and natural language programming"
+venue = "AAAI'13 Proceedings of the Twenty-Seventh AAAI Conference on Artificial Intelligence"
+year = 2013
+num_citations = 32
+'''
+
+id = 1111111
+title = "Test Title"
+venue = "Test Venue"
+year = 2025
+num_citations = 0
+
 def insert_publication_transaction(id, title, venue, year, num_citations):
     try:
         # Establish a connection to the database
@@ -83,7 +96,7 @@ def insert_publication_transaction(id, title, venue, year, num_citations):
         connection.start_transaction()
         
         # Check if the publication already exists
-        cursor.execute("SELECT * FROM publications WHERE title = %s", (title,))
+        cursor.execute("SELECT * FROM publication WHERE title = '%s'" % title)
         result = cursor.fetchone()
         
         if result:
@@ -91,7 +104,7 @@ def insert_publication_transaction(id, title, venue, year, num_citations):
             # Rollback the transaction
             connection.rollback()
             return
-        
+
         # Insert the new publication
         cursor.execute(
             "INSERT INTO publication (id, title, venue, year, num_citations) VALUES (%s, %s, %s, %s, %s)",
@@ -116,11 +129,25 @@ def insert_publication_transaction(id, title, venue, year, num_citations):
             print("MySQL connection is closed\n")
 
 # Call the function to insert a publication
-# insert_publication_transaction(1, "Sample Title", "Sample Venue", 2023, 10)
+insert_publication_transaction(id, title, venue, year, num_citations)
 
 # Method to update publcation title given the publication ID using a trigger and a transaction
 # Only commit and update if the publication already exists
-# otherwise rollback if the publication does not exist or in case of error
+# Otherwise rollback if the publication does not exist or in case of error
+
+# Sample data to update
+id = 2696813
+title = "Integrating programming by example and natural language programming"
+new_title = "Integrating programming by example and natural language programming - Updated"
+
+'''
+original data: 
+
+id = 2696813
+title = "Integrating programming by example and natural language programming - Updated"
+new_title = "Integrating programming by example and natural language programming"
+'''
+
 def update_publication_trigger(id, new_title):
     try:
         # Establish a connection to the database
@@ -130,20 +157,21 @@ def update_publication_trigger(id, new_title):
         # Start a transaction
         connection.start_transaction()
 
-        # Create a trigger to update the publication title
-        # Create the trigger
-        trigger_name = update_publication_trigger
+        # Delete the trigger if it already exists
+        cursor.execute("DROP TRIGGER IF EXISTS update_publication_title")
 
-        trigger_query = f'''CREATE TRIGGER {trigger_name}
-        BEFORE UPDATE ON publication
+        # Create a trigger to update the publication title
+        cursor.execute("""
+        CREATE TRIGGER update_publication_title
+        BEFORE UPDATE ON publication            
         FOR EACH ROW
-            IF ... #publication exists
-                SET NEW.title = 
-            END IF
-        END'''
+        BEGIN
+            SET NEW.title = NEW.title;
+        END
+        """)
         
         # Check if the publication already exists
-        cursor.execute("SELECT * FROM publication WHERE id = %s", (id,))
+        cursor.execute("SELECT * FROM publication WHERE id = '%s'" % id)
         result = cursor.fetchone()
         
         if not result:
@@ -176,4 +204,4 @@ def update_publication_trigger(id, new_title):
             print("MySQL connection is closed\n")
 
 # Call the function to update a publication
-# update_publication_trigger(1, "Updated Title")
+update_publication_trigger(id, new_title) 
