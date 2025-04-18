@@ -7,6 +7,11 @@ def get_db(database_name : str = 'academicworld', hostname: str = 'localhost', p
 
     db = client[database_name]
 
+    #perform setup like indexes
+    faculty_coll = get_collection(db, "faculty")
+
+    faculty_coll.create_index({"name": 1})
+
     return db
 
 def get_collection(db , collection_name : str):

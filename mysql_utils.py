@@ -204,4 +204,74 @@ def update_publication_trigger(id, new_title):
             print("MySQL connection is closed\n")
 
 # Call the function to update a publication
-update_publication_trigger(id, new_title) 
+update_publication_trigger(id, new_title)
+
+def setup_database():
+    try:
+        connection = mysql.connector.connect(**database_config)
+        cursor = connection.cursor()
+
+        cursor.execute("DROP VIEW IF EXISTS computed_krcs;")
+
+        cursor.execute('''
+            CREATE view computed_krcs AS SELECT * FROM 
+                (WITH prekrcs AS (SELECT publication_id, keyword_id, (score * num_citations) AS pre_krc FROM publication_keyword INNER join publication ON publication_keyword.publication_id = publication.ID WHERE num_citations > 0), 
+                faculty_prekrcs AS (SELECT prekrcs.publication_id, keyword_id, pre_krc, faculty_id FROM prekrcs INNER JOIN faculty_publication ON faculty_publication.publication_Id = prekrcs.publication_Id), 
+                faculty_krcs AS ( SELECT faculty_id, keyword_id, SUM(pre_krc) AS krc FROM faculty_prekrcs GROUP BY faculty_id, keyword_id), 
+                named_krcs AS (SELECT name, keyword_id, krc FROM faculty_krcs INNER JOIN faculty ON faculty_krcs.faculty_id = faculty.id), 
+                full_krcs AS (SELECT TRIM(named_krcs.name) AS faculty_name, keyword.name AS keyword, krc FROM named_krcs INNER JOIN keyword ON named_krcs.keyword_id = keyword.id) 
+                SELECT * FROM full_krcs) 
+                as krc_cte;
+            ''')
+        
+        cursor.execute("DROP TABLE IF EXISTS computed_krcs_materialized;")
+
+        cursor.execute("CREATE TABLE computed_krcs_materialized AS SELECT * FROM computed_krcs;")
+        
+        try:
+            cursor.execute("ALTER TABLE computed_krcs_materialized DROP INDEX idx_keyword;")
+        except Error as drop_idx_error:
+            print(f"Error: {drop_idx_error}")
+
+        cursor.execute("CREATE INDEX idx_keyword ON computed_krcs_materialized(keyword);")
+
+    except Error as error:
+        print(f"Error: {error}")
+
+    finally:
+        if connection.is_connected():
+            cursor.close()
+            connection.close()
+
+def lookup_keyword_krc(keyword: str):
+    try:
+        # Establish a connection to the database
+        connection = mysql.connector.connect(**database_config)
+        cursor = connection.cursor()
+        
+        select_query = ('''SELECT faculty_name, krc FROM computed_krcs_materialized 
+            WHERE keyword = '%s' ORDER BY krc DESC LIMIT 10;''' % keyword)
+        # Execute a simple query to fetch data from the 'faculty' table
+        cursor.execute(select_query)
+        
+        # Fetch and print the result of the query
+        result = [{"faculty_name":row[0], "krc":row[1]} for row in cursor.fetchall()]
+
+    except Error as error:
+        print(f"Error: {error}")
+    
+    finally:
+        # Close the cursor and connection
+        if connection.is_connected():
+            cursor.close()
+            connection.close()
+            print("MySQL connection is closed\n")
+
+    return result
+
+
+if __name__ == "__main__":
+    setup_database()
+    print(lookup_keyword_krc("data mining"))
+
+
