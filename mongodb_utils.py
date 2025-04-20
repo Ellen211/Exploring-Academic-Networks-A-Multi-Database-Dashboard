@@ -7,14 +7,20 @@ def get_db(database_name : str = 'academicworld', hostname: str = 'localhost', p
 
     db = client[database_name]
 
+    return db, client
+
+def setup_database():
     #perform setup like indexes
+    db, client = get_db()
+
     faculty_coll = get_collection(db, "faculty")
 
     faculty_coll.create_index({"name": 1})
 
-    return db
+    client.close()
+    
 
-def get_collection(db , collection_name : str):
+def get_collection(db, collection_name : str):
     return db[collection_name]
 
 def print_document(doc):
@@ -63,7 +69,9 @@ def mongo_aggregate(collection, pipeline: list[dict]):
 if __name__ == "__main__":
     print('test mongodb')
 
-    academicWorld = get_db()
+    setup_database()
+
+    academicWorld, _ = get_db()
     
     faculty = get_collection(academicWorld, "faculty")
     

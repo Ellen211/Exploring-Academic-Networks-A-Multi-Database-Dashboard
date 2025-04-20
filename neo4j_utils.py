@@ -39,17 +39,17 @@ def execute_query(driver: Driver, database_name: str,
     
     return records
 
-def faculty_keyword_lookup_stated_interests(driver: Driver, keyword: str, max_results: int  = 10) -> EagerResult:
+def faculty_keyword_lookup_stated_interests(driver: Driver, keyword: str, max_results: int  = 10):
     keyword_query = '''MATCH (f:FACULTY) -[ii:INTERESTED_IN]->(k:KEYWORD{name:"'''+ keyword +'''"}) 
     WITH trim(f.name) AS faculty_name, ii.score AS score 
     RETURN faculty_name, score 
     ORDER BY score DESC
     LIMIT ''' + str(max_results) + ''';'''
 
-    records = execute_query(driver, "academicworld", keyword_query)
+    records = jsonify_neo4j_result(execute_query(driver, "academicworld", keyword_query))
     return records
 
-def faculty_keyword_lookup_citations(driver: Driver, keyword: str, max_results: int = 10) -> EagerResult:
+def faculty_keyword_lookup_citations(driver: Driver, keyword: str, max_results: int = 10):
     keyword_query = '''MATCH (f:FACULTY)-[:PUBLISH]->(p:PUBLICATION)-
     [:LABEL_BY]->(k:KEYWORD{name:"''' + keyword + '''"}) 
     WITH trim(f.name) AS faculty_name, sum(p.numCitations) AS num_citations 
@@ -57,7 +57,40 @@ def faculty_keyword_lookup_citations(driver: Driver, keyword: str, max_results: 
     ORDER BY num_citations DESC, faculty_name 
     LIMIT ''' + str(max_results) + ''';'''
 
-    records = execute_query(driver, "academicworld", keyword_query)
+    records = jsonify_neo4j_result(execute_query(driver, "academicworld", keyword_query))
+
+    return records
+
+def lookup_faculty_coauthors(driver: Driver, faculty_name: str, max_results: int = 10):
+    coauthor_query = '''
+    MATCH (f:FACULTY{name:"''' + faculty_name + '''"})-[:PUBLISH]->(p:PUBLICATION)<-[:PUBLISH]-(co:FACULTY) 
+    RETURN TRIM(co.name) AS coauthor, COUNT(p) AS num_papers 
+    ORDER BY num_papers DESC 
+    LIMIT ''' + str(max_results) + ''';'''
+
+    records = jsonify_neo4j_result(execute_query(driver, "academicworld", coauthor_query))
+
+    return records
+
+
+def get_faculty_aggregated_keywords(driver: Driver) -> EagerResult:
+    agg_query = '''
+    MATCH (f:FACULTY)-[:INTERESTED_IN]->(k:KEYWORD) 
+    RETURN TRIM(f.name) AS name, COLLECT(k.name) AS keywords;
+    '''
+
+    records = execute_query(driver, "academicworld", agg_query)
+
+    return records
+
+def get_faculty_publication_aggregated_keywords(driver: Driver) -> EagerResult:
+    agg_query = '''
+    MATCH(f:FACULTY)-[:PUBLISH]->(p:PUBLICATION)-[:LABEL_BY]->(k:KEYWORD) 
+    RETURN TRIM(f.name) AS name, COLLECT(DISTINCT k.name) AS keywords
+    LIMIT 3000;
+    '''
+
+    records = execute_query(driver, "academicworld", agg_query)
 
     return records
 

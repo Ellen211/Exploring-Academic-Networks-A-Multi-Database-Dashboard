@@ -269,9 +269,44 @@ def lookup_keyword_krc(keyword: str):
 
     return result
 
+def find_similar_faculty_expertise(faculty_name: str, type: str):
+    try:
+        # Establish a connection to the database
+        connection = mysql.connector.connect(**database_config)
+        cursor = connection.cursor()
 
-if __name__ == "__main__":
-    setup_database()
-    print(lookup_keyword_krc("data mining"))
+        table_name = ""
 
+        if type == "interests":
+            table_name = "faculty_keyword_matches"
+        elif type == "publications":
+            table_name = "faculty_publication_matches"
+        else:
+            return []
+        
+        select_query = ('''SELECT matched_faculty, score FROM %s 
+                        WHERE name = '%s' ORDER BY score DESC LIMIT 10;''' 
+                        % (table_name, faculty_name))
+        # Execute a simple query to fetch data from the 'faculty' table
+        cursor.execute(select_query)
+        
+        # Fetch and print the result of the query
+        result = [{"faculty_name":row[0], "krc":row[1]} for row in cursor.fetchall()]
+
+    except Error as error:
+        print(f"Error: {error}")
+    
+    finally:
+        # Close the cursor and connection
+        if connection.is_connected():
+            cursor.close()
+            connection.close()
+            print("MySQL connection is closed\n")
+
+    return result
+
+def get_sql_connection():
+    connection = mysql.connector.connect(**database_config)
+
+    return connection
 
