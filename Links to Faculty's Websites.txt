@@ -1,9 +1,9 @@
 faculty.id = 27;    link to website = https://www.cs.rochester.edu/u/www/u/james/
-                    Publication Title = 
-                    Link to publication = 
+                    Publication Title = PLOW: A collaborative task learning agent
+                    Link to publication = https://www.cs.rochester.edu/research/cisd/pubs/2007/allen-et-al-plow-aaai2007.pdf
 faculty.id = 312;   link to website = https://tech.cornell.edu/people/serge-belongie/
-                    Publication Title = 
-                    Link to publication = 
+                    Publication Title = Feature Pyramid Networks for Object Detection
+                    Link to publication = https://openaccess.thecvf.com/content_cvpr_2017/papers/Lin_Feature_Pyramid_Networks_CVPR_2017_paper.pdf
 faculty.id = 308;   link to website = https://tech.cornell.edu/people/shiri-azenkot/
                     Publication Title = 
                     Link to publication = 
