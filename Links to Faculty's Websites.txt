@@ -5,8 +5,8 @@ faculty.id = 312;   link to website = https://tech.cornell.edu/people/serge-belo
                     Publication Title = Feature Pyramid Networks for Object Detection
                     Link to publication = https://openaccess.thecvf.com/content_cvpr_2017/papers/Lin_Feature_Pyramid_Networks_CVPR_2017_paper.pdf
 faculty.id = 308;   link to website = https://tech.cornell.edu/people/shiri-azenkot/
-                    Publication Title = 
-                    Link to publication = 
+                    Publication Title = Improving Public Transit Accessibility for Blind Riders by Crowdsourcing Bus Stop Landmark Locations with Google Street View: An Extended Analysis
+                    Link to publication = https://ink.library.smu.edu.sg/cgi/viewcontent.cgi?article=4944&context=sis_research
 faculty.id = 36;    link to website = http://www.sas.rochester.edu/bcs/people/faculty/jacobs_robert/
-                    Publication Title = 
-                    Link to publication =  
+                    Publication Title = Bayesian learning theory applied to human cognition
+                    Link to publication = https://www2.bcs.rochester.edu/sites/robbie/JacobsKruschke_cogsci.pdf 
