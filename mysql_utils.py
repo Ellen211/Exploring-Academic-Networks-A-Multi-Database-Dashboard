@@ -227,11 +227,6 @@ def setup_database():
         cursor.execute("DROP TABLE IF EXISTS computed_krcs_materialized;")
 
         cursor.execute("CREATE TABLE computed_krcs_materialized AS SELECT * FROM computed_krcs;")
-        
-        try:
-            cursor.execute("ALTER TABLE computed_krcs_materialized DROP INDEX idx_keyword;")
-        except Error as drop_idx_error:
-            print(f"Error: {drop_idx_error}")
 
         cursor.execute("CREATE INDEX idx_keyword ON computed_krcs_materialized(keyword);")
 
