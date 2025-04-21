@@ -1,28 +1,41 @@
 # This file contains utility methods for MySQL operations
 import mysql.connector
 from mysql.connector import Error 
-from config import database_config  
+from config import database_config 
+import pandas as pd
 
 # Method to look up a faculty member given their photo_url
-# Sample data to look up
-photo_url = "https://www.cs.rochester.edu/u/www/u/james/home_files/image004.gif"
-
-# need error handling for when the photo_url does not exist in the database
-
-def lookup_photo_url(photo_url):
+def lookup_url():
+    sql_lookup = []   # empty list to store SQL data
+    global lookup_data
+    connection = None 
+    cursor = None
     try:
         # Establish a connection to the database
         connection = mysql.connector.connect(**database_config)
         cursor = connection.cursor()
+
+        # Sample data to look up
+        photo_url = "https://www.cs.rochester.edu/u/www/u/james/home_files/image004.gif"
         
-        select_query = ("SELECT id, name, research_interest FROM faculty WHERE photo_url = '%s' " % photo_url)
+        #select_query = ("SELECT id, name, research_interest FROM faculty WHERE photo_url = '%s' " % photo_url)
+        select_query = ("SELECT f.id, f.name, u.name "
+                        "FROM faculty f "
+                        "JOIN university u ON f.university_id = u.id "
+                        "WHERE f.photo_url = %s")
         
         # Execute a simple query to fetch data from the 'faculty' table
-        cursor.execute(select_query)
+        cursor.execute(select_query, (photo_url,))
+
+        lookup_rows = cursor.fetchall()
         
         # Fetch and print the result of the query
-        for row in cursor.fetchall():
-            print(row)
+        for lookup_row in lookup_rows:
+            sql_lookup.append(lookup_row)
+            labels = ['id', 'name', 'university_name']
+            lookup_data = pd.DataFrame(sql_lookup, columns=labels)
+            
+        return lookup_data
     
     except Error as error:
         print(f"Error: {error}")
@@ -32,10 +45,54 @@ def lookup_photo_url(photo_url):
         if connection.is_connected():
             cursor.close()
             connection.close()
-            print("MySQL connection is closed\n")
 
 # call the method
-lookup_photo_url(photo_url)
+# lookup_url()
+
+# Method to return research interests of faculty members
+def research_interest():
+    sql_data = []   # empty list to store SQL data
+    global data 
+    connection = None 
+    cursor = None 
+
+    try:
+        # Establish a connection to the database
+        connection = mysql.connector.connect(**database_config)
+        cursor = connection.cursor()
+        
+        select_query = ("SELECT f.id, f.name, f.research_interest, u.name "
+                        "FROM faculty f "
+                        "JOIN university u ON f.university_id = u.id "
+                        "WHERE f.research_interest IS NOT NULL "
+                        "AND f.research_interest != '' "
+                        "LIMIT 200")  
+        
+        # Execute a simple query to fetch data from the 'faculty' table
+        cursor.execute(select_query)
+
+        rows = cursor.fetchall()
+        
+        # Fetch and print the result of the query
+        for row in rows:
+            sql_data.append(row)
+            labels = ['id', 'name', 'research_interest', 'university_name']
+            data = pd.DataFrame(sql_data, columns=labels)
+            data = data.to_dict('records')
+            #print("Data fetched from the database:", data)
+
+        return data
+    
+    except Error as error:
+        print(f"Error: {error}")
+    
+    finally:
+        # Close the cursor and connection
+        if connection.is_connected():
+            cursor.close()
+            connection.close()
+# Call the method to fetch research interests
+# research_interest()
 
 # Method to call a stored procedure 
 def call_stored_procedure():
@@ -63,7 +120,7 @@ def call_stored_procedure():
             print("MySQL connection is closed\n")
 
 # Call the method
-call_stored_procedure()
+# call_stored_procedure()
 
 # Method to insert a new publication to the database using a transaction
 # Only commit and insert if the publication does not already exist
@@ -129,7 +186,7 @@ def insert_publication_transaction(id, title, venue, year, num_citations):
             print("MySQL connection is closed\n")
 
 # Call the function to insert a publication
-insert_publication_transaction(id, title, venue, year, num_citations)
+# insert_publication_transaction(id, title, venue, year, num_citations)
 
 # Method to update publcation title given the publication ID using a trigger and a transaction
 # Only commit and update if the publication already exists
@@ -204,4 +261,4 @@ def update_publication_trigger(id, new_title):
             print("MySQL connection is closed\n")
 
 # Call the function to update a publication
-update_publication_trigger(id, new_title) 
+# update_publication_trigger(id, new_title) 
