@@ -7,9 +7,20 @@ def get_db(database_name : str = 'academicworld', hostname: str = 'localhost', p
 
     db = client[database_name]
 
-    return db
+    return db, client
 
-def get_collection(db , collection_name : str):
+def setup_database():
+    #perform setup like indexes
+    db, client = get_db()
+
+    faculty_coll = get_collection(db, "faculty")
+
+    faculty_coll.create_index({"name": 1})
+
+    client.close()
+    
+
+def get_collection(db, collection_name : str):
     return db[collection_name]
 
 def print_document(doc):
@@ -42,6 +53,9 @@ def mongo_find(collection, criterion : dict, use_limit: bool = False, debug_limi
     
     return collection.find(criterion)
 
+'''
+Get the complete document associated with a faculty member
+'''
 def get_faculty_profile(db, faculty_name: str):
     faculty_coll = get_collection(db, "faculty")
     match_criterion = {"name": faculty_name}
@@ -58,7 +72,9 @@ def mongo_aggregate(collection, pipeline: list[dict]):
 if __name__ == "__main__":
     print('test mongodb')
 
-    academicWorld = get_db()
+    setup_database()
+
+    academicWorld, _ = get_db()
     
     faculty = get_collection(academicWorld, "faculty")
     

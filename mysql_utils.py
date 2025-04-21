@@ -261,4 +261,4 @@ def update_publication_trigger(id, new_title):
             print("MySQL connection is closed\n")
 
 # Call the function to update a publication
-# update_publication_trigger(id, new_title) 
+update_publication_trigger(id, new_title) 
