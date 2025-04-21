@@ -53,6 +53,9 @@ def mongo_find(collection, criterion : dict, use_limit: bool = False, debug_limi
     
     return collection.find(criterion)
 
+'''
+Get the complete document associated with a faculty member
+'''
 def get_faculty_profile(db, faculty_name: str):
     faculty_coll = get_collection(db, "faculty")
     match_criterion = {"name": faculty_name}

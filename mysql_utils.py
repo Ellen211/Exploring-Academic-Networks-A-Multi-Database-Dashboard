@@ -206,6 +206,16 @@ def update_publication_trigger(id, new_title):
 # Call the function to update a publication
 update_publication_trigger(id, new_title)
 
+'''
+The KRC calculation is computationally intensive so we pre-compute 
+the rankings for each keyword on startup.
+We add the calculated krcs into a view and then load the data 
+into a materialized view called computed_krcs_materialized
+
+To aid faster lookups, we add an index on the 'keyword' field
+
+This step should take 1-2 minutes
+'''
 def setup_database():
     try:
         connection = mysql.connector.connect(**database_config)
@@ -213,6 +223,7 @@ def setup_database():
 
         cursor.execute("DROP VIEW IF EXISTS computed_krcs;")
 
+        #create the view which contains the results of the krc calculation
         cursor.execute('''
             CREATE view computed_krcs AS SELECT * FROM 
                 (WITH prekrcs AS (SELECT publication_id, keyword_id, (score * num_citations) AS pre_krc FROM publication_keyword INNER join publication ON publication_keyword.publication_id = publication.ID WHERE num_citations > 0), 
@@ -226,8 +237,10 @@ def setup_database():
         
         cursor.execute("DROP TABLE IF EXISTS computed_krcs_materialized;")
 
+        # add the pre-computed results to a persistent table
         cursor.execute("CREATE TABLE computed_krcs_materialized AS SELECT * FROM computed_krcs;")
 
+        # create the index on the keyword field
         cursor.execute("CREATE INDEX idx_keyword ON computed_krcs_materialized(keyword);")
 
     except Error as error:
@@ -238,6 +251,13 @@ def setup_database():
             cursor.close()
             connection.close()
 
+'''
+Find the top 10 professors associated with an input keyword
+
+The ranking metric is krc on the professors' publications
+
+The data is returned in a JSON compatible format for sending over REST
+'''
 def lookup_keyword_krc(keyword: str):
     try:
         # Establish a connection to the database
@@ -246,10 +266,10 @@ def lookup_keyword_krc(keyword: str):
         
         select_query = ('''SELECT faculty_name, krc FROM computed_krcs_materialized 
             WHERE keyword = '%s' ORDER BY krc DESC LIMIT 10;''' % keyword)
-        # Execute a simple query to fetch data from the 'faculty' table
+        # Execute a simple query to fetch data from the table
         cursor.execute(select_query)
         
-        # Fetch and print the result of the query
+        # Fetch the result of the query
         result = [{"faculty_name":row[0], "krc":row[1]} for row in cursor.fetchall()]
 
     except Error as error:
@@ -264,6 +284,20 @@ def lookup_keyword_krc(keyword: str):
 
     return result
 
+'''
+Given the name of a faculty member
+this function finds the other faculty members with similar expertise
+
+If the type is 'interests' we look at the faculty INTERESTED_IN keywords
+and the data is retrieved from table faculty_keyword_matches
+
+If the type if 'publications' we look for keywords associated with their paper
+and the data is retrieved from table faculty_publication_matches
+Note: This table only uses the first 3000 professors for a smaller table
+
+In both cases, the ranking is in descending order of 
+Intersection over Union, expressed as a percentage
+'''
 def find_similar_faculty_expertise(faculty_name: str, type: str):
     try:
         # Establish a connection to the database
@@ -282,11 +316,11 @@ def find_similar_faculty_expertise(faculty_name: str, type: str):
         select_query = ('''SELECT matched_faculty, score FROM %s 
                         WHERE name = '%s' ORDER BY score DESC LIMIT 10;''' 
                         % (table_name, faculty_name))
-        # Execute a simple query to fetch data from the 'faculty' table
+        # Execute  query to fetch data
         cursor.execute(select_query)
         
-        # Fetch and print the result of the query
-        result = [{"faculty_name":row[0], "krc":row[1]} for row in cursor.fetchall()]
+        # Fetch the result of the query
+        result = [{"matched_faculty":row[0], "score":row[1]} for row in cursor.fetchall()]
 
     except Error as error:
         print(f"Error: {error}")
@@ -300,6 +334,9 @@ def find_similar_faculty_expertise(faculty_name: str, type: str):
 
     return result
 
+'''
+Get an instance of a connection to the database for setup purposes
+'''
 def get_sql_connection():
     connection = mysql.connector.connect(**database_config)
 
