@@ -5,7 +5,7 @@ import plotly.express as px
 
 from mysql_utils import research_interest, lookup_url
 
-# Call the function to fetch data from the database
+# Call the methods from mysql_utils.py to fetch data from the database
 research_interest_data = research_interest()
 lookup_url_data = lookup_url()
 
