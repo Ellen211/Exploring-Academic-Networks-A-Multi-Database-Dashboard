@@ -327,7 +327,7 @@ def lookup_keyword_krc(keyword: str):
         cursor.execute(select_query)
         
         # Fetch the result of the query
-        result = [{"faculty_name":row[0], "krc":row[1]} for row in cursor.fetchall()]
+        result = [{"faculty_name":row[0], "krc":round(row[1], 2)} for row in cursor.fetchall()]
 
     except Error as error:
         print(f"Error: {error}")
@@ -370,14 +370,16 @@ def find_similar_faculty_expertise(faculty_name: str, type: str):
         else:
             return []
         
-        select_query = ('''SELECT matched_faculty, score FROM %s 
+        select_query = ('''SELECT matched_faculty, score, shared FROM %s 
                         WHERE name = '%s' ORDER BY score DESC LIMIT 10;''' 
                         % (table_name, faculty_name))
         # Execute  query to fetch data
         cursor.execute(select_query)
         
-        # Fetch the result of the query
-        result = [{"matched_faculty":row[0], "score":row[1]} for row in cursor.fetchall()]
+        # Fetch the result of the query 
+        # add br tags and limit the number of items for display
+        result = [{"faculty_name":row[0], "score":row[1], "shared_keywords":"<br>".join((row[2].split(",")[:10]))} 
+                  for row in cursor.fetchall()]
 
     except Error as error:
         print(f"Error: {error}")

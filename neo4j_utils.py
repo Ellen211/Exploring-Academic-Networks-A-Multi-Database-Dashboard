@@ -97,7 +97,7 @@ Performs a group by on the fields 'coauthor' aggregated by count
 def lookup_faculty_coauthors(driver: Driver, faculty_name: str, max_results: int = 10):
     coauthor_query = '''
     MATCH (f:FACULTY{name:"''' + faculty_name + '''"})-[:PUBLISH]->(p:PUBLICATION)<-[:PUBLISH]-(co:FACULTY) 
-    RETURN TRIM(co.name) AS coauthor, COUNT(p) AS num_papers 
+    RETURN TRIM(co.name) AS faculty_name, COUNT(p) AS num_papers 
     ORDER BY num_papers DESC 
     LIMIT ''' + str(max_results) + ''';'''
 

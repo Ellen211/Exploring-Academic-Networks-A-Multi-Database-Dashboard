@@ -104,16 +104,16 @@ Retrieves pre-computed Intersection over union values from MYSQL
 Does both faculty stated interests and published paper keywords
 
 Sample request URL:
-host:port/similar_faculty?faculty_name=Kevin%20Chenchuan%20Chang&type=interests
+host:port/similar_faculty?faculty_name=Kevin%20Chenchuan%20Chang&method=interests
 '''
 @app.get("/similar_faculty")
-async def get_similar_faculty(faculty_name: str, type: str):
+async def get_similar_faculty(faculty_name: str, method: str):
 
-    if type not in ["interests", "publications"]:
-        raise HTTPException(status_code=400, detail='Invalid type ' + type + 
+    if method not in ["interests", "publications"]:
+        raise HTTPException(status_code=400, detail='Invalid method ' + method + 
             '. Must be one of [interests, publications].')
 
-    query_result = find_similar_faculty_expertise(faculty_name, type)
+    query_result = find_similar_faculty_expertise(faculty_name, method)
 
     if query_result is None or len(query_result) == 0:
         raise HTTPException(status_code=404, detail="Matches for " + faculty_name + " not found in database.")
