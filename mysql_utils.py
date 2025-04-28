@@ -122,14 +122,15 @@ def call_stored_procedure():
 # Call the method
 # call_stored_procedure()
 
-# Method to insert a new publication to the database using a transaction
-# Only commit and insert if the publication does not already exist
-# Rollback if the publication already exists or in case of an error
-
-# Sample data to insert
 '''
-this publication already exists in the database
+Method to insert a new publication to the database using a transaction
+Only commit and insert if the publication does not already exist
+Rollback if the publication already exists or in case of an error
+'''
 
+# Sample data to insert that already exists in the database
+'''
+faculty_id = 27
 id = 2696813
 title = "Integrating programming by example and natural language programming"
 venue = "AAAI'13 Proceedings of the Twenty-Seventh AAAI Conference on Artificial Intelligence"
@@ -137,13 +138,15 @@ year = 2013
 num_citations = 32
 '''
 
+# Sample data to insert that does not exist in the database
+faculty_id = 27
 id = 1111111
-title = "Test Title"
-venue = "Test Venue"
-year = 2025
-num_citations = 0
+title = "Planning as Temporal Reasoning"
+venue = "Second International Conference on Principles of Knowledge Representation and Reasoning (KR)"
+year = 1991
+num_citations = 73
 
-def insert_publication_transaction(id, title, venue, year, num_citations):
+def insert_publication_transaction(faculty_id, id, title, venue, year, num_citations):
     try:
         # Establish a connection to the database
         connection = mysql.connector.connect(**database_config)
@@ -151,6 +154,30 @@ def insert_publication_transaction(id, title, venue, year, num_citations):
         
         # Start a transaction
         connection.start_transaction()
+
+        '''
+        (this also deletes entries already in the database that's why it's commented out)
+        # Delete the inserted publication
+        # from faculty_publication table and publication table if it already exists
+        cursor.execute("DELETE FROM faculty_publication WHERE publication_id = %s", (id,))
+        cursor.execute("DELETE FROM publication WHERE id = %s", (id,))
+
+        # Commit the deletion
+        connection.commit()
+        print(f"Publication '{title}' deleted successfully if it existed.")
+
+        # Re-check if the publication already exists after deletion
+        cursor.execute("SELECT * FROM publication WHERE title = '%s'" % title)
+        result = cursor.fetchone()
+
+        if result:
+            print(f"Publication '{title}' already exists in the database after deletion.")
+            # Rollback the transaction
+            connection.rollback()
+            return
+        print(f"Inserting publication '{title}' into the database.")
+        '''
+        
         
         # Check if the publication already exists
         cursor.execute("SELECT * FROM publication WHERE title = '%s'" % title)
@@ -161,23 +188,51 @@ def insert_publication_transaction(id, title, venue, year, num_citations):
             # Rollback the transaction
             connection.rollback()
             return
+        print(f"Inserting publication '{title}' into the database.")
 
-        # Insert the new publication
+        # If the publication does not exist, 
+        # insert insert it into the publication table
         cursor.execute(
             "INSERT INTO publication (id, title, venue, year, num_citations) VALUES (%s, %s, %s, %s, %s)",
             (id, title, venue, year, num_citations)
         )
         
-        # Commit the transaction
+        # Check if the publication was inserted successfully
+        cursor.execute("SELECT * FROM publication WHERE id = %s", (id,))
+        result = cursor.fetchone()
+        if not result:
+            print(f"Failed to insert publication '{title}' into the database.")
+            # Rollback the transaction
+            connection.rollback()
+            return
+        print(f"Publication '{title}' inserted successfully into the database.")
+
+        # If the publication was inserted successfully, proceed to insert into faculty_publication
+        cursor.execute(
+            "INSERT INTO faculty_publication (faculty_id, publication_id) VALUES (%s, %s)",
+            (faculty_id, id)
+        )
+
+        # Check if the faculty_publication was inserted successfully
+        cursor.execute("SELECT * FROM faculty_publication WHERE faculty_id = %s AND publication_id = %s", (faculty_id, id))
+        result = cursor.fetchone()
+        if not result:
+            print(f"Failed to insert faculty_publication for faculty_id '{faculty_id}' and publication_id '{id}'.")
+            # Rollback the transaction
+            connection.rollback()
+            return
+        print(f"Faculty publication for faculty_id '{faculty_id}' and publication_id '{id}' inserted successfully.")
+        
+        # If everything is successful, commit the transaction
         connection.commit()
-        print(f"Publication '{title}' inserted successfully.")
-    
+        print(f"Transaction committed successfully for publication '{title}'.")
+
     except Error as error:
         print(f"Error: {error}")
         # Rollback the transaction in case of error
         if connection.is_connected():
             connection.rollback()
-    
+            print("Transaction rolled back due to error.")
     finally:
         # Close the cursor and connection
         if connection.is_connected():
@@ -186,24 +241,26 @@ def insert_publication_transaction(id, title, venue, year, num_citations):
             print("MySQL connection is closed\n")
 
 # Call the function to insert a publication
-# insert_publication_transaction(id, title, venue, year, num_citations)
-
-# Method to update publcation title given the publication ID using a trigger and a transaction
-# Only commit and update if the publication already exists
-# Otherwise rollback if the publication does not exist or in case of error
-
-# Sample data to update
-id = 2696813
-title = "Integrating programming by example and natural language programming"
-new_title = "Integrating programming by example and natural language programming - Updated"
+# insert_publication_transaction(faculty_id, id, title, venue, year, num_citations)
 
 '''
-original data: 
+Method to update publcation title given the publication ID using a trigger and a transaction
+Only commit and update if the publication already exists
+Otherwise rollback if the publication does not exist or in case of error
+'''
+
+# Sample data to update
+#id = 2696813
+#title = "Integrating programming by example and natural language programming"
+#new_title = "Integrating programming by example and natural language programming - Updated"
+
+
+# original data: 
 
 id = 2696813
 title = "Integrating programming by example and natural language programming - Updated"
 new_title = "Integrating programming by example and natural language programming"
-'''
+
 
 def update_publication_trigger(id, new_title):
     try:
