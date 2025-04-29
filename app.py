@@ -88,32 +88,34 @@ app.layout = html.Div([
             ]),
 
             # Insert and update publications section
-            dbc.Container([
-                html.H2("Manage Faculty Publications"),
-                html.Br(),
-                dbc.Row([
-                    dbc.Col([
-                        html.H4("Insert New Publication"),
-                        dbc.Input(id='faculty-id', placeholder='Faculty ID', type='number'),
-                        dbc.Input(id='publication-id', placeholder='Publication ID', type='number'),
-                        dbc.Input(id='title', placeholder='Title', type='text'),
-                        dbc.Input(id='venue', placeholder='Venue', type='text'),
-                        dbc.Input(id='year', placeholder='Year', type='number'),
-                        dbc.Input(id='num-citations', placeholder='Number of Citations', type='number'),
-                        html.Br(),
-                        dbc.Button("Insert Publication", id='insert-button', color='primary'),
-                        html.Div(id='insert-output', className='mt-2')
-                    ], width=6),
-                    dbc.Col([
-                        html.H4("Update Existing Publication"),
-                        dbc.Input(id='update-id', placeholder='Publication ID to Update', type='number'),
-                        dbc.Input(id='new-title', placeholder='New Title', type='text'),
-                        html.Br(),
-                        dbc.Button("Update Publication", id='update-button', color='warning'),
-                        html.Div(id='update-output', className='mt-2')
-                    ], width=6)
-                ])
-            ], fluid=True),
+            html.Div(style={'border': '1px solid black', 'padding': '10px', 'margin': '10px'}, children=[
+                dbc.Container([
+                    html.H2("Manage Faculty Publications"),
+                    html.Br(),
+                    dbc.Row([
+                        dbc.Col([
+                            html.H4("Insert New Publication"),
+                            dbc.Input(id='faculty-id', placeholder='Faculty ID', type='number'),
+                            dbc.Input(id='publication-id', placeholder='Publication ID', type='number'),
+                            dbc.Input(id='title', placeholder='Title', type='text'),
+                            dbc.Input(id='venue', placeholder='Venue', type='text'),
+                            dbc.Input(id='year', placeholder='Year', type='number'),
+                            dbc.Input(id='num-citations', placeholder='Number of Citations', type='number'),
+                            html.Br(),
+                            dbc.Button("Insert Publication", id='insert-button', color='primary'),
+                            html.Div(id='insert-output', className='mt-2')
+                        ], width=6),
+                        dbc.Col([
+                            html.H4("Update Existing Publication"),
+                            dbc.Input(id='update-id', placeholder='Publication ID to Update', type='number'),
+                            dbc.Input(id='new-title', placeholder='New Title', type='text'),
+                            html.Br(),
+                            dbc.Button("Update Publication", id='update-button', color='warning'),
+                            html.Div(id='update-output', className='mt-2')
+                        ], width=6)
+                    ])
+                ], fluid=True),
+            ]),
 
             # Search sections
             html.Div(style={
@@ -204,14 +206,15 @@ def check_url_graph(n_clicks, url):
                     match['color'] = 'gold'
                     match['name'] = f"⭐ {match['name']}"  # add star to the top match
                 else:
-                    match['color'] = 'lightblue'
+                    match['color'] = 'lightblue' # add light blue to other matches
 
             # Limit to top 3 matches
+            # Hovering on the bars will show faculty name, university name, and the scorre
             fig = px.bar(
                 matches,
                 x='name',
                 y='score',
-                color='color',  # <-- use the color field
+                color='color', 
                 color_discrete_map={
                     'gold': 'gold',
                     'lightblue': 'lightblue'
@@ -245,14 +248,15 @@ def check_url_graph(n_clicks, url):
                 xaxis_title="Faculty Member",
                 yaxis_title="Match Score",
                 bargap=0.5,
-                showlegend=False  # hide color legend if you want
+                showlegend=False # Hide legend since we are using colors for styling only
             )
 
             return fig
+        
     # If no input or no matches, return an empty figure
     return px.bar(title="No matches found.")
 
-# Insert or update publications in the database
+# Insert a publication in the database
 @app.callback(
     Output('insert-output', 'children'),
     Input('insert-button', 'n_clicks'),
@@ -269,19 +273,20 @@ def insert_pub_callback(n_clicks, faculty_id, pub_id, title, venue, year, num_ci
         return f"Attempted to insert publication: {title}"
     return ""
 
+# Update a publication in the database
 @app.callback(
     Output('update-output', 'children'),
     Input('update-button', 'n_clicks'),
     State('update-id', 'value'),
     State('new-title', 'value')
 )
-def update_publication_callback(n_clicks, pub_id, new_title):
+def update_title_callback(n_clicks, publication_id, new_title):
     if n_clicks:
-        success = update_publication_title(pub_id, new_title)
-        if success:
-            return f"Successfully updated publication ID {pub_id} to {new_title}"
-        else:
-            return f"Error: Publication ID {pub_id} not found in the database. Please check the ID and try again."
+        if not publication_id or not new_title: # Check if both fields are provided
+            return "Please provide both a publication ID and a new title."
+
+        result = update_publication_title(publication_id, new_title)
+        return result  # This already returns a formatted message
     return ""
     
 
