@@ -3,51 +3,112 @@ import mysql.connector
 from mysql.connector import Error 
 from config import database_config 
 import pandas as pd
+from urllib.parse import urlparse
+from rapidfuzz import fuzz
 
-# Method to look up a faculty member given their photo_url
-def lookup_url():
-    sql_lookup = []   # empty list to store SQL data
-    global lookup_data
+# Method to normalize URLs for database storage
+# This method removes 'www.' from the netloc and removes trailing slashes from the path
+def normalize_url_for_db(url):
+    if not url:
+        return '', '', ''
+    parsed = urlparse(url)
+    domain = parsed.netloc.replace('www.', '').lower()
+    path = parsed.path.rstrip('/')
+    last_path = path.split('/')[-1].lower()
+    normalized = f"{domain}{path}".lower()
+    return normalized, domain, last_path
+
+'''
+Method to look up a faculty member given their website_url or photo_url,
+then rank the results from the database
+by how well they match the given website_url or photo_url.
+
+This method finds the faculty members whose:
+1. Website or photo URL is a close/perfect match or
+2. Name matches part of the URL or
+3. University domain (rochester.edu) matches university name (eg., University of Rochester)
+
+Score for each of the results match to the URL is as follows:
++5 points if photo_url or website_url matches
++3 points if name is found in URL
++2 points if university domain matches university name
+
+Also use fuzzy matching to allow for typos and variations in the URL
+Rank all professors by score
+Then Return the top 3 highest-scoring matches with the score included
+
+'''
+# photo_url = "https://www.cs.rochester.edu/u/www/u/james/home_files/image004.gif"
+# website_url = "https://www.cs.rochester.edu/u/www/u/james/"
+def lookup_url(photo_url):
     connection = None 
     cursor = None
     try:
-        # Establish a connection to the database
+        normalized_url, domain, last_path = normalize_url_for_db(photo_url)
+
         connection = mysql.connector.connect(**database_config)
         cursor = connection.cursor()
 
-        # Sample data to look up
-        photo_url = "https://www.cs.rochester.edu/u/www/u/james/home_files/image004.gif"
-        
-        #select_query = ("SELECT id, name, research_interest FROM faculty WHERE photo_url = '%s' " % photo_url)
-        select_query = ("SELECT f.id, f.name, u.name "
+        # Fetch all faculty members and their associated universities 
+        select_query = ("SELECT f.name, u.name as university_name, f.photo_url "
                         "FROM faculty f "
-                        "JOIN university u ON f.university_id = u.id "
-                        "WHERE f.photo_url = %s")
-        
-        # Execute a simple query to fetch data from the 'faculty' table
-        cursor.execute(select_query, (photo_url,))
+                        "JOIN university u ON f.university_id = u.id ") 
 
+        cursor.execute(select_query)
         lookup_rows = cursor.fetchall()
-        
-        # Fetch and print the result of the query
-        for lookup_row in lookup_rows:
-            sql_lookup.append(lookup_row)
-            labels = ['id', 'name', 'university_name']
-            lookup_data = pd.DataFrame(sql_lookup, columns=labels)
-            
-        return lookup_data
+
+        labels = ['name', 'university_name', 'photo_url']
+        lookup_data = pd.DataFrame(lookup_rows, columns=labels)
+
+        # Score the results based on the matching criteria
+        scored_results = []
+
+        for index, row in lookup_data.iterrows():
+            score = 0
+            fac_name = row['name'].lower()
+            fac_univ = row['university_name'].lower()
+            fac_photo = (row['photo_url'] or '').lower()
+
+            fac_photo_normalized, _, _ = normalize_url_for_db(fac_photo)
+
+            # Photo URL exact match
+            if normalized_url == fac_photo_normalized:
+                score += 5
+
+            # Fuzzy match for name
+            if last_path:
+                similarity = fuzz.partial_ratio(last_path, fac_name)
+                if similarity > 80:
+                    score += 3
+                elif similarity > 60:
+                    score += 2
+
+            # University domain match
+            if domain and domain.split('.')[-2] in fac_univ:
+                score += 2
+
+            if score > 0:
+                scored_results.append({
+                    'name': row['name'],
+                    'university_name': row['university_name'],
+                    'score': score
+                })
+
+        # Sort by score descending
+        scored_results = sorted(scored_results, key=lambda x: x['score'], reverse=True)
+
+        # Get top 3
+        return scored_results[:3]
     
     except Error as error:
         print(f"Error: {error}")
+        return []
     
     finally:
-        # Close the cursor and connection
         if connection.is_connected():
             cursor.close()
             connection.close()
-
-# call the method
-# lookup_url()
+            
 
 # Method to return research interests of faculty members
 def research_interest():
@@ -66,7 +127,7 @@ def research_interest():
                         "JOIN university u ON f.university_id = u.id "
                         "WHERE f.research_interest IS NOT NULL "
                         "AND f.research_interest != '' "
-                        "LIMIT 200")  
+                        "LIMIT 20")  
         
         # Execute a simple query to fetch data from the 'faculty' table
         cursor.execute(select_query)
@@ -76,7 +137,7 @@ def research_interest():
         # Fetch and print the result of the query
         for row in rows:
             sql_data.append(row)
-            labels = ['id', 'name', 'research_interest', 'university_name']
+            labels = ['ID', 'Name', 'Research Interest', 'University Name']
             data = pd.DataFrame(sql_data, columns=labels)
             data = data.to_dict('records')
             #print("Data fetched from the database:", data)
