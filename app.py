@@ -1,5 +1,5 @@
 # Dashboard specification for the project
-from dash import Dash, html, dash_table, dcc, callback, Output, Input, exceptions
+from dash import Dash, html, dash_table, dcc, callback, Output, Input, exceptions, State
 import pandas as pd
 import plotly.express as px
 import requests
@@ -10,13 +10,15 @@ from mysql_utils import research_interest, lookup_url
 
 # Call the methods from mysql_utils.py to fetch data from the database
 research_interest_data = research_interest()
-lookup_url_data = lookup_url()
 
+# Initialize a dictionary to keep track of button click counts
 click_counts = {
     'keyword-submit-button':0,
     'similarity-submit-button':0,
-    'profile-submit-button':0
+    'profile-submit-button':0,
+    'submit-button': 0
 }
+
 # Create a Dash application
 app = Dash()
 
@@ -25,19 +27,21 @@ app.layout = [
     html.Div(className='row', children='SQL Project',
              style={'textAlign': 'center', 'color': 'Purple', 'fontSize': 30}),
 
-    html.Div(className='row', children='Enter website URL to look up faculty member',
+    html.Div(className='row', children='Enter URL to look up faculty members',
              style={'textAlign': 'center', 'color': 'Blue', 'fontSize': 20}),
             html.Div(className='row', children=[
                 dcc.Input(id='website-url-input', type='text', placeholder='Enter website URL',
                           style={'width': '50%', 'margin': '10px auto', 'display': 'block'}),
                 html.Button('Submit', id='submit-button', n_clicks=0,
                             style={'display': 'block', 'margin': '10px auto'}),
-                html.Div(id='url-output', style={'textAlign': 'center', 'marginTop': '10px'})
+                dcc.Graph(id='result-graph')
+                
+
             ]),
 
     html.Div(className='row', children=[
         html.Div(className='three columns', children=[
-            html.H3('Faculty Research Interests Visualization'),
+            html.H3('Faculty Research Interests Table'),
             # Display the research interest data in a table
             dash_table.DataTable(id='raw_research_data_table',
                                  columns=[{'name': i, 'id': i} for i in research_interest_data[0].keys()],
@@ -47,24 +51,24 @@ app.layout = [
                                  style_cell={'textAlign': 'left', 'padding': '5px'},
                                  style_data={'whiteSpace': 'normal', 'height': 'auto'},
                                  style_cell_conditional=[
-                                     {'if': {'column_id': 'id'},
+                                     {'if': {'column_id': 'ID'},
                                       'textAlign': 'center'},
-                                     {'if': {'column_id': 'name'},
+                                     {'if': {'column_id': 'Name'},
                                       'textAlign': 'center'},
-                                     {'if': {'column_id': 'research_interest'},
+                                     {'if': {'column_id': 'Research Interest'},
                                       'textAlign': 'center'},
-                                     {'if': {'column_id': 'university_name'},
+                                     {'if': {'column_id': 'University Name'},
                                       'textAlign': 'center'}
                                  ],
                                  style_table={'overflowX': 'auto'}),
-            html.P("This table displays the records from the faculty database, showing their ID, name, research interests, and university name.",
+            html.P("This table displays the records from the faculty table where the reserch interest is not empty, showing their ID, name, research interests, and university name.",
                    style={'fontSize': '14px', 'color': 'grey'}) 
         ]),
-        html.Div(className='three columns', children=[
-            html.H3('Graphical Representation of Research Interests'),
+        # html.Div(className='three columns', children=[
+            # html.H3('Graphical Representation of Research Interests'),
             # Placeholder for a graph, can be updated later
-            dcc.Graph(id='histo-chart', figure={})
-        ])
+            # dcc.Graph(id='histo-chart', figure={})
+        # ]) 
     ]),
     # a 3 column layout for keyword search, faculty similarity, and faculty profiles
     html.Div(children=[
@@ -93,8 +97,8 @@ app.layout = [
             style={'width': '30%', 
                     'display': 'inline-block', 
                     'padding': '10px', 
-                    #'border-color':'black', 
-                    #'border-style':'solid',
+                    'border-color':'black', 
+                    'border-style':'solid',
                     'min-height':600,
                     'position':'absolute',
                     'top': 1300,
@@ -162,20 +166,78 @@ app.layout = [
 
 # Check URL from the database and display the result
 @callback(
-    Output('url-output', 'children'),
+    Output('result-graph', 'figure'),
     Input('submit-button', 'n_clicks'),
-    Input('website-url-input', 'value')
+    State('website-url-input', 'value')
 )
-def check_url(n_clicks, url):
-    if n_clicks > 0:
-        # Check if the URL exists in the database
-        matching_records = [record for record in lookup_url_data if url in record]
-        if matching_records:
-            return f"Faculty member found: {matching_records[0]['name']} at {matching_records[0]['university_name']}"
-        else:
-            return "No matching faculty member found for the given URL."
-    return ""
+def check_url_graph(n_clicks, url):
+    if n_clicks and url:
+        matches = lookup_url(url)
+        # If there are no input or no matches, return an empty figure
+        if not n_clicks or not url:
+            raise exceptions.PreventUpdate()
 
+        if not matches:
+            return px.bar(title="No matches found.")
+        else:
+            # Sort matches by score
+            matches = sorted(matches, key=lambda x: x['score'], reverse=True)
+
+            # Add gold/lightblue color per match
+            for index, match in enumerate(matches):
+                if index == 0:
+                    match['color'] = 'gold'
+                    match['name'] = f"⭐ {match['name']}"  # add star to the top match
+                else:
+                    match['color'] = 'lightblue'
+
+            # Limit to top 3 matches
+            fig = px.bar(
+                matches,
+                x='name',
+                y='score',
+                color='color',  # <-- use the color field
+                color_discrete_map={
+                    'gold': 'gold',
+                    'lightblue': 'lightblue'
+                },
+                title="Top 3 Faculty Matches",
+                labels={'score': 'Match Score', 'name': 'Faculty Name'},
+                text_auto='.2s',
+                hover_data={
+                    'name': True,
+                    'university_name': True,
+                    'score': True
+                }
+            )
+
+            # Customize the layout and appearance of the bar chart
+            fig.update_traces(
+                texttemplate='%{y}',
+                textposition='outside',
+                hovertemplate="<b>%{x}</b><br>University: %{customdata[0]}<br>Score: %{y}<extra></extra>",
+                marker_line_color='black',
+                marker_line_width=1
+            )
+
+            # Set the y-axis range and other layout properties
+            fig.update_layout(
+                yaxis_range=[0, 12],
+                uniformtext_minsize=8,
+                uniformtext_mode='hide',
+                plot_bgcolor='white',
+                paper_bgcolor='white',
+                xaxis_title="Faculty Member",
+                yaxis_title="Match Score",
+                bargap=0.5,
+                showlegend=False  # hide color legend if you want
+            )
+
+            return fig
+    # If no input or no matches, return an empty figure
+    return px.bar(title="No matches found.")
+
+'''
 # Display research interests in a histogram
 @callback(
     Output(component_id='histo-chart', component_property='figure'),
@@ -191,7 +253,8 @@ def update_graph(data):
                        labels={'research_interest': 'Research Interest'},
                        histfunc='count')
     return fig
-    
+'''
+
 # For the facult profile section
 @callback(
     Output(component_id='profile-pane', component_property='children'),
