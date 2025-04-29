@@ -34,16 +34,22 @@ Score for each of the results match to the URL is as follows:
 +2 points if university domain matches university name
 
 Also use fuzzy matching to allow for typos and variations in the URL
-Rank all professors by score
+Finally, rank all professors by score
 Then Return the top 3 highest-scoring matches with the score included
 
 '''
-# photo_url = "https://www.cs.rochester.edu/u/www/u/james/home_files/image004.gif"
-# website_url = "https://www.cs.rochester.edu/u/www/u/james/"
+
+'''
+Example input:
+photo_url = "https://www.cs.rochester.edu/u/www/u/james/home_files/image004.gif"
+website_url = "https://www.cs.rochester.edu/u/www/u/james/"
+'''
+
 def lookup_url(photo_url):
     connection = None 
     cursor = None
     try:
+        # Normalize the photo URL to prepare for matching
         normalized_url, domain, last_path = normalize_url_for_db(photo_url)
 
         connection = mysql.connector.connect(**database_config)
@@ -65,28 +71,28 @@ def lookup_url(photo_url):
 
         for index, row in lookup_data.iterrows():
             score = 0
-            fac_name = row['name'].lower()
-            fac_univ = row['university_name'].lower()
-            fac_photo = (row['photo_url'] or '').lower()
+            faculty_name = row['name'].lower()
+            faculty_univ = row['university_name'].lower()
+            faculty_photo = (row['photo_url'] or '').lower()
 
-            fac_photo_normalized, _, _ = normalize_url_for_db(fac_photo)
+            faculty_photo_normalized, _, _ = normalize_url_for_db(faculty_photo)
 
             # Photo URL exact match
-            if normalized_url == fac_photo_normalized:
+            if normalized_url == faculty_photo_normalized:
                 score += 5
 
             # Fuzzy match for name
             if last_path:
-                similarity = fuzz.partial_ratio(last_path, fac_name)
+                similarity = fuzz.partial_ratio(last_path, faculty_name)
                 if similarity > 80:
                     score += 3
                 elif similarity > 60:
                     score += 2
 
             # University domain match
-            if domain and domain.split('.')[-2] in fac_univ:
+            if domain and domain.split('.')[-2] in faculty_univ:
                 score += 2
-
+            
             if score > 0:
                 scored_results.append({
                     'name': row['name'],
@@ -94,17 +100,17 @@ def lookup_url(photo_url):
                     'score': score
                 })
 
-        # Sort by score descending
+        # Sort by descending order with the highest score first
         scored_results = sorted(scored_results, key=lambda x: x['score'], reverse=True)
 
-        # Get top 3
+        # Get the top 3 faculty members based on score
         return scored_results[:3]
     
     except Error as error:
         print(f"Error: {error}")
-        return []
     
     finally:
+        # Close the cursor and connection
         if connection.is_connected():
             cursor.close()
             connection.close()
@@ -132,9 +138,9 @@ def research_interest():
         # Execute a simple query to fetch data from the 'faculty' table
         cursor.execute(select_query)
 
+        # Fetch and print the result of the query
         rows = cursor.fetchall()
         
-        # Fetch and print the result of the query
         for row in rows:
             sql_data.append(row)
             labels = ['ID', 'Name', 'Research Interest', 'University Name']
@@ -178,7 +184,6 @@ def call_stored_procedure():
         if connection.is_connected():
             cursor.close()
             connection.close()
-            print("MySQL connection is closed\n")
 
 # Call the method
 # call_stored_procedure()
@@ -290,96 +295,88 @@ def insert_publication_transaction(faculty_id, id, title, venue, year, num_citat
 
     except Error as error:
         print(f"Error: {error}")
-        # Rollback the transaction in case of error
-        if connection.is_connected():
-            connection.rollback()
-            print("Transaction rolled back due to error.")
+    
     finally:
         # Close the cursor and connection
         if connection.is_connected():
             cursor.close()
             connection.close()
-            print("MySQL connection is closed\n")
 
 # Call the function to insert a publication
 # insert_publication_transaction(faculty_id, id, title, venue, year, num_citations)
 
 '''
-Method to update publcation title given the publication ID using a trigger and a transaction
-Only commit and update if the publication already exists
-Otherwise rollback if the publication does not exist or in case of error
+Method to update the publication title using a trigger and a transaction.
+Create a new table called publication_updates before the trigger
+to keep track of old and new titles during updates
+Insert the old and new titles into the publication_updates table
+after successfully updating the publication title
 '''
 
+'''
 # Sample data to update
-#id = 2696813
-#title = "Integrating programming by example and natural language programming"
-#new_title = "Integrating programming by example and natural language programming - Updated"
-
-
-# original data: 
-
 id = 2696813
-title = "Integrating programming by example and natural language programming - Updated"
-new_title = "Integrating programming by example and natural language programming"
+title = "Integrating programming by example and natural language programming"
+new_title = "Updated - Integrating programming by example and natural language programming"
+'''
 
+def update_publication_title(id, new_title):
+    connection = None
+    cursor = None
 
-def update_publication_trigger(id, new_title):
     try:
-        # Establish a connection to the database
+        # Connect to the database
         connection = mysql.connector.connect(**database_config)
         cursor = connection.cursor()
-        
-        # Start a transaction
-        connection.start_transaction()
 
-        # Delete the trigger if it already exists
-        cursor.execute("DROP TRIGGER IF EXISTS update_publication_title")
-
-        # Create a trigger to update the publication title
+        # Create the publication_updates table if it doesn't exist
         cursor.execute("""
-        CREATE TRIGGER update_publication_title
-        BEFORE UPDATE ON publication            
-        FOR EACH ROW
-        BEGIN
-            SET NEW.title = NEW.title;
-        END
+            CREATE TABLE IF NOT EXISTS publication_updates (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                publication_id INT,
+                old_title VARCHAR(255),
+                new_title VARCHAR(255),
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
         """)
-        
-        # Check if the publication already exists
-        cursor.execute("SELECT * FROM publication WHERE id = '%s'" % id)
-        result = cursor.fetchone()
-        
-        if not result:
-            print(f"Publication with ID '{id}' does not exist in the database.")
-            # Rollback the transaction
-            connection.rollback()
-            return
-        
-        # Update the publication title
-        cursor.execute(
-            "UPDATE publication SET title = %s WHERE id = %s",
-            (new_title, id)
-        )
-        
-        # Commit the transaction
+
+        # Drop existing trigger to avoid duplication
+        cursor.execute("DROP TRIGGER IF EXISTS before_publication_update")
+
+        # Create a single statement trigger without BEGIN/END
+        trigger_sql = """
+            CREATE TRIGGER before_publication_update
+            BEFORE UPDATE ON publication
+            FOR EACH ROW
+            INSERT INTO publication_updates (publication_id, old_title, new_title)
+            SELECT OLD.id, OLD.title, NEW.title FROM DUAL
+            WHERE OLD.title != NEW.title
+        """
+        cursor.execute(trigger_sql)
+
+        # Check if the publication exists and get its current title
+        cursor.execute("SELECT * FROM publication WHERE id = %s", (id,))
+        row = cursor.fetchone()
+
+        if not row:
+            return f"Publication with ID '{id}' does not exist."
+
+        # Update the title
+        cursor.execute("UPDATE publication SET title = %s WHERE id = %s", (new_title, id))
         connection.commit()
-        print(f"Publication with ID '{id}' updated successfully.")
-    
+
+        # Check if the update was successful
+        old_title = row[1] # Assume title is the second column in the publication table
+        return f"Successfully updated publication ID '{id}' from '{old_title}' to '{new_title}'."
+
     except Error as error:
         print(f"Error: {error}")
-        # Rollback the transaction in case of error
-        if connection.is_connected():
-            connection.rollback()
     
     finally:
         # Close the cursor and connection
         if connection.is_connected():
             cursor.close()
             connection.close()
-            print("MySQL connection is closed\n")
-
-# Call the function to update a publication
-# update_publication_trigger(id, new_title) 
 
 '''
 The KRC calculation is computationally intensive so we pre-compute 
