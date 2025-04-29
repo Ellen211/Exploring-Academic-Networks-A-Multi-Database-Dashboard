@@ -5,8 +5,9 @@ import plotly.express as px
 import requests
 from json import loads
 import multiprocessing
+import dash_bootstrap_components as dbc
 
-from mysql_utils import research_interest, lookup_url
+from mysql_utils import research_interest, lookup_url, insert_publication_transaction, update_publication_title 
 
 # Call the methods from mysql_utils.py to fetch data from the database
 research_interest_data = research_interest()
@@ -20,147 +21,167 @@ click_counts = {
 }
 
 # Create a Dash application
-app = Dash()
+app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 # App layout
-app.layout = [
-    html.Div(className='row', children='SQL Project',
-             style={'textAlign': 'center', 'color': 'Purple', 'fontSize': 30}),
+app.layout = html.Div([
+    # Title
+    html.Div(
+        style={'display': 'flex', 'justifyContent': 'center', 'width': '100%'},
+        children=html.Div(
+            children='Navigating the Academic World: Matching your Interests with Faculty Expertise',
+            style={'textAlign': 'center', 'color': 'darkblue', 'fontSize': 30}
+        )
+    ),
 
-    html.Div(className='row', children='Enter URL to look up faculty members',
-             style={'textAlign': 'center', 'color': 'Blue', 'fontSize': 20}),
-            html.Div(className='row', children=[
-                dcc.Input(id='website-url-input', type='text', placeholder='Enter website URL',
-                          style={'width': '50%', 'margin': '10px auto', 'display': 'block'}),
-                html.Button('Submit', id='submit-button', n_clicks=0,
-                            style={'display': 'block', 'margin': '10px auto'}),
-                dcc.Graph(id='result-graph')
-                
+    html.Div(style={'display': 'flex', 'width': '100%'}, children=[
+        # Left-side layout
+        html.Div(style={
+            'width': '30%',
+            'padding': '10px',
+            'verticalAlign': 'top'
+        }, children=[
+            html.H3('Faculty Research Interests Table'),
+            dash_table.DataTable(
+                id='raw_research_data_table',
+                columns=[{'name': i, 'id': i} for i in research_interest_data[0].keys()],
+                data=research_interest_data,
+                page_size=10,
+                style_header={'backgroundColor': 'lightgrey', 'fontWeight': 'bold'},
+                style_cell={'textAlign': 'left', 'padding': '5px'},
+                style_data={'whiteSpace': 'normal', 'height': 'auto'},
+                style_cell_conditional=[
+                    {'if': {'column_id': 'ID'}, 'textAlign': 'center'},
+                    {'if': {'column_id': 'Name'}, 'textAlign': 'center'},
+                    {'if': {'column_id': 'Research Interest'}, 'textAlign': 'center'},
+                    {'if': {'column_id': 'University Name'}, 'textAlign': 'center'}
+                ],
+                style_table={'overflowX': 'auto'}
+            ),
+            html.P(
+                "This table displays the records from the faculty table where the research interest is not empty, "
+                "showing their ID, name, research interests, and university name.",
+                style={'fontSize': '14px', 'color': 'grey'}
+            )
+        ]),
 
+        # Right-side layout
+        html.Div(style={
+            'width': '70%',
+            'padding': '10px',
+            'verticalAlign': 'top'
+        }, children=[
+
+            # URL input section
+            html.Div(children=[
+                html.Div('Enter URL to look up faculty members',
+                         style={'textAlign': 'center', 'color': 'black', 'fontSize': 20}),
+                html.Div(children=[
+                    dcc.Input(
+                        id='website-url-input', type='text', placeholder='Enter website URL',
+                        style={'width': '50%', 'margin': '10px auto', 'display': 'block'}
+                    ),
+                    html.Button('Submit', id='submit-button', n_clicks=0,
+                                style={'display': 'block', 'margin': '10px auto'}),
+                    dcc.Graph(id='result-graph')
+                ])
             ]),
 
-    html.Div(className='row', children=[
-        html.Div(className='three columns', children=[
-            html.H3('Faculty Research Interests Table'),
-            # Display the research interest data in a table
-            dash_table.DataTable(id='raw_research_data_table',
-                                 columns=[{'name': i, 'id': i} for i in research_interest_data[0].keys()],
-                                 data=research_interest_data,
-                                 page_size=10,
-                                 style_header={'backgroundColor': 'lightgrey', 'fontWeight': 'bold'},
-                                 style_cell={'textAlign': 'left', 'padding': '5px'},
-                                 style_data={'whiteSpace': 'normal', 'height': 'auto'},
-                                 style_cell_conditional=[
-                                     {'if': {'column_id': 'ID'},
-                                      'textAlign': 'center'},
-                                     {'if': {'column_id': 'Name'},
-                                      'textAlign': 'center'},
-                                     {'if': {'column_id': 'Research Interest'},
-                                      'textAlign': 'center'},
-                                     {'if': {'column_id': 'University Name'},
-                                      'textAlign': 'center'}
-                                 ],
-                                 style_table={'overflowX': 'auto'}),
-            html.P("This table displays the records from the faculty table where the reserch interest is not empty, showing their ID, name, research interests, and university name.",
-                   style={'fontSize': '14px', 'color': 'grey'}) 
-        ]),
-        # html.Div(className='three columns', children=[
-            # html.H3('Graphical Representation of Research Interests'),
-            # Placeholder for a graph, can be updated later
-            # dcc.Graph(id='histo-chart', figure={})
-        # ]) 
-    ]),
-    # a 3 column layout for keyword search, faculty similarity, and faculty profiles
-    html.Div(children=[
-        html.Div(children=[
-            
-                html.H3('Search for Topic Experts', style={'margin':'auto', 'text-align':'center'}),
-                html.Div(children=[
-                    dcc.Input(id='topic-keyword-input', type='text', placeholder='Enter Keyword',
-                          style={'width': '50%'}),
-                    html.Button('Submit', id='keyword-submit-button', n_clicks=0)
-                ], style={
-                'display': 'flex',
-                'justifyContent': 'center',
-                'alignItems': 'center',
-                'marginTop': '10px',
-                'marginBottom': '10px'
-                }),
-                # 3 tabs for the 3 methods: interests, num_ciatations, and krc
-                html.Div(id='topic-wrapper', children=[
-                dcc.Tabs(id = 'topic-pane', value = 'interests', children=[
-                    dcc.Tab(label='Interests', value='interests'),
-                    dcc.Tab(label='Citations', value='citations'),
-                    dcc.Tab(label='KRC', value='krc')
-                ])])
-            ], 
-            style={'width': '30%', 
-                    'display': 'inline-block', 
-                    'padding': '10px', 
-                    'border-color':'black', 
-                    'border-style':'solid',
-                    'min-height':600,
-                    'position':'absolute',
-                    'top': 1300,
-                    'left':'1%'}),
-        html.Div(children=[
-            
-                html.H3('Find People with Similar Expertise', style={'margin':'auto', 'text-align':'center'}),
-                html.Div(children=[
-                    dcc.Input(id='similarity-name-input', type='text', placeholder='Enter Faculty Name',
-                          style={'width': '50%'}),
-                    html.Button('Submit', id='similarity-submit-button', n_clicks=0)
-                ], style={
-                'display': 'flex',
-                'justifyContent': 'center',
-                'alignItems': 'center',
-                'marginTop': '10px',
-                'marginBottom': '10px',
-                }),
-                # 3 tabs for different metrics: interest overlap, publication overlap, frequent coauthors
-                html.Div(id='similarity-wrapper', children=[
-                dcc.Tabs(id = 'similarity-pane', value = 'interests', children=[
-                    dcc.Tab(label='Interests', value='interests'),
-                    dcc.Tab(label='Publications', value='publications'),
-                    dcc.Tab(label='Coauthors', value='coauthors')
-                ])])
-            ], 
-            style={'width': '30%', 
-                    'display': 'inline-block',
-                    'padding': '10px', 
-                    'border-color':'black', 
-                    'border-style':'solid',
-                    'min-height':600,
-                    'position':'absolute',
-                    'top': 1300,
-                    'left':'34%'}),
+            # Insert and update publications section
+            dbc.Container([
+                html.H2("Manage Faculty Publications"),
+                html.Br(),
+                dbc.Row([
+                    dbc.Col([
+                        html.H4("Insert New Publication"),
+                        dbc.Input(id='faculty-id', placeholder='Faculty ID', type='number'),
+                        dbc.Input(id='publication-id', placeholder='Publication ID', type='number'),
+                        dbc.Input(id='title', placeholder='Title', type='text'),
+                        dbc.Input(id='venue', placeholder='Venue', type='text'),
+                        dbc.Input(id='year', placeholder='Year', type='number'),
+                        dbc.Input(id='num-citations', placeholder='Number of Citations', type='number'),
+                        html.Br(),
+                        dbc.Button("Insert Publication", id='insert-button', color='primary'),
+                        html.Div(id='insert-output', className='mt-2')
+                    ], width=6),
+                    dbc.Col([
+                        html.H4("Update Existing Publication"),
+                        dbc.Input(id='update-id', placeholder='Publication ID to Update', type='number'),
+                        dbc.Input(id='new-title', placeholder='New Title', type='text'),
+                        html.Br(),
+                        dbc.Button("Update Publication", id='update-button', color='warning'),
+                        html.Div(id='update-output', className='mt-2')
+                    ], width=6)
+                ])
+            ], fluid=True),
 
-        html.Div(children=[
-                html.H3('Faculty Profile Lookup', style={'margin':'auto', 'text-align':'center'}),
-                html.Div(children=[
-                    dcc.Input(id='profile-name-input', type='text', placeholder='Enter Faculty Name',
-                          style={'width': '50%'}),
-                    html.Button('Submit', id='profile-submit-button', n_clicks=0)
-                ], style={
+            # Search sections
+            html.Div(style={
                 'display': 'flex',
-                'justifyContent': 'center',
-                'alignItems': 'center',
-                'marginTop': '10px',
-                'marginBottom': '10px'
-                }),
-                html.Div(id = 'profile-pane')
-            ], 
-            style={'width': '30%', 
-                    'display': 'inline-block', 
-                    'padding': '10px', 
-                    'border-color':'black', 
-                    'border-style':'solid',
-                    'min-height':600,
-                    'position':'absolute',
-                    'top': 1300,
-                    'left':'67%'}),
-    ], style={'font-family':'Helvetica'})
-]
+                'justifyContent': 'space-between',
+                'marginTop': '20px',
+                'fontFamily': 'Helvetica'
+            }, children=[
+                html.Div(style={
+                    'width': '32%', 'padding': '10px',
+                    'border': '1px solid black', 'minHeight': 600
+                }, children=[
+                    html.H3('Search for Topic Experts', style={'textAlign': 'center'}),
+                    html.Div(style={
+                        'display': 'flex', 'justifyContent': 'center', 'alignItems': 'center',
+                        'margin': '10px 0'
+                    }, children=[
+                        dcc.Input(id='topic-keyword-input', type='text', placeholder='Enter Keyword', style={'width': '50%'}),
+                        html.Button('Submit', id='keyword-submit-button', n_clicks=0)
+                    ]),
+                    html.Div(id='topic-wrapper', children=[
+                        dcc.Tabs(id='topic-pane', value='interests', children=[
+                            dcc.Tab(label='Interests', value='interests'),
+                            dcc.Tab(label='Citations', value='citations'),
+                            dcc.Tab(label='KRC', value='krc')
+                        ])
+                    ])
+                ]),
+
+                html.Div(style={
+                    'width': '32%', 'padding': '10px',
+                    'border': '1px solid black', 'minHeight': 600
+                }, children=[
+                    html.H3('Find People with Similar Expertise', style={'textAlign': 'center'}),
+                    html.Div(style={
+                        'display': 'flex', 'justifyContent': 'center', 'alignItems': 'center',
+                        'margin': '10px 0'
+                    }, children=[
+                        dcc.Input(id='similarity-name-input', type='text', placeholder='Enter Faculty Name', style={'width': '50%'}),
+                        html.Button('Submit', id='similarity-submit-button', n_clicks=0)
+                    ]),
+                    html.Div(id='similarity-wrapper', children=[
+                        dcc.Tabs(id='similarity-pane', value='interests', children=[
+                            dcc.Tab(label='Interests', value='interests'),
+                            dcc.Tab(label='Publications', value='publications'),
+                            dcc.Tab(label='Coauthors', value='coauthors')
+                        ])
+                    ])
+                ]),
+
+                html.Div(style={
+                    'width': '32%', 'padding': '10px',
+                    'border': '1px solid black', 'minHeight': 600
+                }, children=[
+                    html.H3('Faculty Profile Lookup', style={'textAlign': 'center'}),
+                    html.Div(style={
+                        'display': 'flex', 'justifyContent': 'center', 'alignItems': 'center',
+                        'margin': '10px 0'
+                    }, children=[
+                        dcc.Input(id='profile-name-input', type='text', placeholder='Enter Faculty Name', style={'width': '50%'}),
+                        html.Button('Submit', id='profile-submit-button', n_clicks=0)
+                    ]),
+                    html.Div(id='profile-pane')
+                ])
+            ])
+        ])
+    ])
+])
 
 # Add controls to build the interaction
 
@@ -173,13 +194,7 @@ app.layout = [
 def check_url_graph(n_clicks, url):
     if n_clicks and url:
         matches = lookup_url(url)
-        # If there are no input or no matches, return an empty figure
-        if not n_clicks or not url:
-            raise exceptions.PreventUpdate()
-
-        if not matches:
-            return px.bar(title="No matches found.")
-        else:
+        if matches:
             # Sort matches by score
             matches = sorted(matches, key=lambda x: x['score'], reverse=True)
 
@@ -236,6 +251,39 @@ def check_url_graph(n_clicks, url):
             return fig
     # If no input or no matches, return an empty figure
     return px.bar(title="No matches found.")
+
+# Insert or update publications in the database
+@app.callback(
+    Output('insert-output', 'children'),
+    Input('insert-button', 'n_clicks'),
+    State('faculty-id', 'value'),
+    State('publication-id', 'value'),
+    State('title', 'value'),
+    State('venue', 'value'),
+    State('year', 'value'),
+    State('num-citations', 'value')
+)
+def insert_pub_callback(n_clicks, faculty_id, pub_id, title, venue, year, num_citations):
+    if n_clicks:
+        insert_publication_transaction(faculty_id, pub_id, title, venue, year, num_citations)
+        return f"Attempted to insert publication: {title}"
+    return ""
+
+@app.callback(
+    Output('update-output', 'children'),
+    Input('update-button', 'n_clicks'),
+    State('update-id', 'value'),
+    State('new-title', 'value')
+)
+def update_publication_callback(n_clicks, pub_id, new_title):
+    if n_clicks:
+        success = update_publication_title(pub_id, new_title)
+        if success:
+            return f"Successfully updated publication ID {pub_id} to {new_title}"
+        else:
+            return f"Error: Publication ID {pub_id} not found in the database. Please check the ID and try again."
+    return ""
+    
 
 '''
 # Display research interests in a histogram
