@@ -158,24 +158,42 @@ def research_interest():
         if connection.is_connected():
             cursor.close()
             connection.close()
-# Call the method to fetch research interests
-# research_interest()
 
-# Method to call a stored procedure 
-def call_stored_procedure():
+'''
+Method to get faculty members with the same research interest
+This method takes a research interest string as input,
+and returns a list of faculty members who have similar research interests.
+
+It also checks if the words in the research interest stirng
+match the faculty members' research interests 
+'''
+
+# research_int = "Natural language understanding; Discourse; Knowledge representation; Common-sense reasoning; Planning"
+def get_faculty_with_same_research_interest(research_int):
+    result = []  # Initialize result to an empty list
     try:
         # Establish a connection to the database
         connection = mysql.connector.connect(**database_config)
         cursor = connection.cursor()
-        
-        # Call the stored procedure
-        cursor.callproc('researchInterestPublication')
-        
-        # Fetch and print the result of the stored procedure
-        for result in cursor.stored_results():
-            for row in result.fetchall():
-                print(row)
-    
+
+        # Split the research_interest string into individual keywords
+        keywords = [word.strip().lower() for word in research_int.split(";")]
+
+        # Construct a dynamic WHERE clause to match any of the keywords
+        where_clause = " OR ".join([f"LOWER(f.research_interest) LIKE '%{keyword}%'" for keyword in keywords])
+
+        # Update the query to include the dynamic WHERE clause
+        select_query = (f'''SELECT f.name, u.name as university_name 
+                            FROM faculty f 
+                            JOIN university u ON f.university_id = u.id 
+                            WHERE {where_clause};''')
+
+        # Execute the query to fetch data
+        cursor.execute(select_query)
+
+        # Fetch the result of the query
+        result = [{"faculty_name": row[0], "university_name": row[1]} for row in cursor.fetchall()]
+
     except Error as error:
         print(f"Error: {error}")
     
@@ -185,8 +203,8 @@ def call_stored_procedure():
             cursor.close()
             connection.close()
 
-# Call the method
-# call_stored_procedure()
+    return result
+
 
 '''
 Method to insert a new publication to the database using a transaction
@@ -194,116 +212,66 @@ Only commit and insert if the publication does not already exist
 Rollback if the publication already exists or in case of an error
 '''
 
-# Sample data to insert that already exists in the database
 '''
+Sample data to insert that already exists in the database: 
+
 faculty_id = 27
 id = 2696813
 title = "Integrating programming by example and natural language programming"
 venue = "AAAI'13 Proceedings of the Twenty-Seventh AAAI Conference on Artificial Intelligence"
 year = 2013
 num_citations = 32
-'''
 
-# Sample data to insert that does not exist in the database
+Sample data to insert that does not exist in the database:
+
 faculty_id = 27
 id = 1111111
 title = "Planning as Temporal Reasoning"
 venue = "Second International Conference on Principles of Knowledge Representation and Reasoning (KR)"
 year = 1991
 num_citations = 73
+'''
 
 def insert_publication_transaction(faculty_id, id, title, venue, year, num_citations):
     try:
-        # Establish a connection to the database
         connection = mysql.connector.connect(**database_config)
         cursor = connection.cursor()
-        
-        # Start a transaction
+
+        # Start the transaction
         connection.start_transaction()
 
-        '''
-        (this also deletes entries already in the database that's why it's commented out)
-        # Delete the inserted publication
-        # from faculty_publication table and publication table if it already exists
-        cursor.execute("DELETE FROM faculty_publication WHERE publication_id = %s", (id,))
-        cursor.execute("DELETE FROM publication WHERE id = %s", (id,))
-
-        # Commit the deletion
-        connection.commit()
-        print(f"Publication '{title}' deleted successfully if it existed.")
-
-        # Re-check if the publication already exists after deletion
-        cursor.execute("SELECT * FROM publication WHERE title = '%s'" % title)
-        result = cursor.fetchone()
-
-        if result:
-            print(f"Publication '{title}' already exists in the database after deletion.")
-            # Rollback the transaction
-            connection.rollback()
-            return
-        print(f"Inserting publication '{title}' into the database.")
-        '''
-        
-        
         # Check if the publication already exists
-        cursor.execute("SELECT * FROM publication WHERE title = '%s'" % title)
-        result = cursor.fetchone()
-        
-        if result:
-            print(f"Publication '{title}' already exists in the database.")
-            # Rollback the transaction
+        cursor.execute("SELECT 1 FROM publication WHERE title = %s", (title,))
+        if cursor.fetchone():
             connection.rollback()
-            return
-        print(f"Inserting publication '{title}' into the database.")
+            return (f"Publication '{title}' already exists.")
 
-        # If the publication does not exist, 
-        # insert insert it into the publication table
+        # Insert into publication table
         cursor.execute(
             "INSERT INTO publication (id, title, venue, year, num_citations) VALUES (%s, %s, %s, %s, %s)",
             (id, title, venue, year, num_citations)
         )
-        
-        # Check if the publication was inserted successfully
-        cursor.execute("SELECT * FROM publication WHERE id = %s", (id,))
-        result = cursor.fetchone()
-        if not result:
-            print(f"Failed to insert publication '{title}' into the database.")
-            # Rollback the transaction
-            connection.rollback()
-            return
-        print(f"Publication '{title}' inserted successfully into the database.")
 
-        # If the publication was inserted successfully, proceed to insert into faculty_publication
+        # Insert into faculty_publication table
         cursor.execute(
             "INSERT INTO faculty_publication (faculty_id, publication_id) VALUES (%s, %s)",
             (faculty_id, id)
         )
 
-        # Check if the faculty_publication was inserted successfully
-        cursor.execute("SELECT * FROM faculty_publication WHERE faculty_id = %s AND publication_id = %s", (faculty_id, id))
-        result = cursor.fetchone()
-        if not result:
-            print(f"Failed to insert faculty_publication for faculty_id '{faculty_id}' and publication_id '{id}'.")
-            # Rollback the transaction
-            connection.rollback()
-            return
-        print(f"Faculty publication for faculty_id '{faculty_id}' and publication_id '{id}' inserted successfully.")
-        
-        # If everything is successful, commit the transaction
+        # Commit the transaction if the insert is succesful
         connection.commit()
-        print(f"Transaction committed successfully for publication '{title}'.")
+        return (f"Successfully inserted publication '{title}' and linked to faculty ID '{faculty_id}'")
 
     except Error as error:
-        print(f"Error: {error}")
-    
+        if connection.is_connected():
+            connection.rollback()
+        return (f"Error: {error}")
+
     finally:
-        # Close the cursor and connection
         if connection.is_connected():
             cursor.close()
             connection.close()
 
-# Call the function to insert a publication
-# insert_publication_transaction(faculty_id, id, title, venue, year, num_citations)
 
 '''
 Method to update the publication title using a trigger and a transaction.
