@@ -11,7 +11,7 @@ from io import BytesIO
 from wordcloud import WordCloud
 import matplotlib.pyplot as plt
 
-from mysql_utils import research_interest, get_faculty_with_same_research_interest, lookup_url, insert_publication_transaction, update_publication_title
+from mysql_utils import research_interest, get_faculty_with_same_research_interest, lookup_url, insert_publication_transaction, update_publication_title, get_univ_research_interests
 
 # Call the methods from mysql_utils.py to fetch data from the database
 research_interest_data = research_interest()
@@ -216,15 +216,15 @@ app.layout = html.Div([
         # Word Cloud + Faculty Table
         dbc.Row([
             dbc.Col(width=12, children=[
-                html.H4("Generate Word Cloud for Faculty Members with Similar Research Interests"),
+                html.H4("Generate Word Cloud for University Research Programs"),
                 dcc.Input(
                     id='research-input',
                     type='text',
-                    placeholder='Enter research interest (e.g., Natural language understanding)',
+                    placeholder='Enter University Name (e.g., University of illinois at Urbana Champaign)',
                     style={'width': '100%', 'marginBottom': '10px'}
                 ),
                 html.Button("Generate Word Cloud", id="generate-wordcloud-button", style={'marginBottom': '10px'}),
-                html.Img(id="wordcloud-output", style={'width': '100%', 'marginBottom': '30px'}),
+                html.Img(id="wordcloud-output", style={'width': '70%', 'marginBottom': '30px', 'marginLeft': '15%', 'marginRight': '15%'}),
 
                 html.H4('Faculty Research Interests Table'),
                 dash_table.DataTable(
@@ -357,13 +357,13 @@ def generate_wordcloud(n_clicks, research_int):
         return None
 
     # Get matching faculty
-    faculty_data = get_faculty_with_same_research_interest(research_int)
+    research_data = get_univ_research_interests(research_int)
 
-    if not faculty_data:
+    if not research_data:
         return None
 
     # Combine names and university for frequency-like input
-    text_blob = " ".join([f"{f['faculty_name']} {f['university_name']}" for f in faculty_data])
+    text_blob = ", ".join([f['research_interest'] for f in research_data])
 
     # Generate word cloud image
     wordcloud = WordCloud(width=800, height=400, background_color='white').generate(text_blob)

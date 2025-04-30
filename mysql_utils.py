@@ -206,6 +206,37 @@ def get_faculty_with_same_research_interest(research_int):
     return result
 
 
+def get_univ_research_interests(univ_name):
+    result = []  # Initialize result to an empty list
+    try:
+        # Establish a connection to the database
+        connection = mysql.connector.connect(**database_config)
+        cursor = connection.cursor()
+
+        # Update the query to include the dynamic WHERE clause
+        select_query = (f'''SELECT f.research_interest 
+                            FROM faculty f 
+                            JOIN university u ON f.university_id = u.id 
+                            WHERE u.name = '{univ_name}';''')
+
+        # Execute the query to fetch data
+        cursor.execute(select_query)
+
+        # Fetch the result of the query
+        result = [{"research_interest": row[0]} for row in cursor.fetchall()]
+
+    except Error as error:
+        print(f"Error: {error}")
+    
+    finally:
+        # Close the cursor and connection
+        if connection.is_connected():
+            cursor.close()
+            connection.close()
+
+    return result
+
+
 '''
 Method to insert a new publication to the database using a transaction
 Only commit and insert if the publication does not already exist
