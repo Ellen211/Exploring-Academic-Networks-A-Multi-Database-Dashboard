@@ -6,8 +6,12 @@ import requests
 from json import loads
 import multiprocessing
 import dash_bootstrap_components as dbc
+import base64
+from io import BytesIO
+from wordcloud import WordCloud
+import matplotlib.pyplot as plt
 
-from mysql_utils import research_interest, lookup_url, insert_publication_transaction, update_publication_title 
+from mysql_utils import research_interest, get_faculty_with_same_research_interest, lookup_url, insert_publication_transaction, update_publication_title
 
 # Call the methods from mysql_utils.py to fetch data from the database
 research_interest_data = research_interest()
@@ -23,6 +27,7 @@ click_counts = {
 # Create a Dash application
 app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
+'''
 # App layout
 app.layout = html.Div([
     # Title
@@ -41,6 +46,18 @@ app.layout = html.Div([
             'padding': '10px',
             'verticalAlign': 'top'
         }, children=[
+
+            # Word Cloud for Faculty Members with similar research interests
+            html.Div([
+                # change this to placeholder='Enter research interest (e.g., Natural language understanding)',
+                # style={'width': '100%', 'marginBottom': '10px'}
+                dcc.Input(id='research-input', type='text', value='Natural language understanding; Discourse; Knowledge representation'),
+                html.Button("Generate Word Cloud", id="generate-wordcloud-button"),
+                html.Br(),
+                html.Img(id="wordcloud-output")
+            ]),
+
+            # Faculty Research Interests table
             html.H3('Faculty Research Interests Table'),
             dash_table.DataTable(
                 id='raw_research_data_table',
@@ -184,8 +201,179 @@ app.layout = html.Div([
         ])
     ])
 ])
+'''
+
+# App Layout
+app.layout = html.Div([
+    # Title
+    html.Div(
+        children="Navigating the Academic World: Matching your Interests with Faculty Expertise",
+        style={'textAlign': 'center', 'color': 'darkblue', 'fontSize': 30, 'marginBottom': '20px'}
+    ),
+
+    dbc.Container(fluid=True, children=[
+
+        # Word Cloud + Faculty Table
+        dbc.Row([
+            dbc.Col(width=12, children=[
+                html.H4("Generate Word Cloud for Faculty Members with Similar Research Interests"),
+                dcc.Input(
+                    id='research-input',
+                    type='text',
+                    placeholder='Enter research interest (e.g., Natural language understanding)',
+                    style={'width': '100%', 'marginBottom': '10px'}
+                ),
+                html.Button("Generate Word Cloud", id="generate-wordcloud-button", style={'marginBottom': '10px'}),
+                html.Img(id="wordcloud-output", style={'width': '100%', 'marginBottom': '30px'}),
+
+                html.H4('Faculty Research Interests Table'),
+                dash_table.DataTable(
+                    id='raw_research_data_table',
+                    columns=[{'name': i, 'id': i} for i in research_interest_data[0].keys()],
+                    data=research_interest_data,
+                    page_size=10,
+                    style_header={'backgroundColor': 'lightgrey', 'fontWeight': 'bold'},
+                    style_cell={'textAlign': 'left', 'padding': '5px'},
+                    style_data={'whiteSpace': 'normal', 'height': 'auto'},
+                    style_cell_conditional=[
+                        {'if': {'column_id': 'ID'}, 'textAlign': 'center'},
+                        {'if': {'column_id': 'Name'}, 'textAlign': 'center'},
+                        {'if': {'column_id': 'Research Interest'}, 'textAlign': 'center'},
+                        {'if': {'column_id': 'University Name'}, 'textAlign': 'center'}
+                    ],
+                    style_table={'overflowX': 'auto'}
+                ),
+                html.P(
+                    "This table displays the records from the faculty table where the research interest is not empty, "
+                    "showing their ID, name, research interests, and university name.",
+                    style={'fontSize': '14px', 'color': 'grey'}
+                )
+            ])
+        ]),
+
+        html.Hr(),
+
+        # URL Input + Graph
+        dbc.Row([
+            dbc.Col(width=12, children=[
+                html.H4("Enter URL to Look Up Faculty Members", style={'textAlign': 'center'}),
+                dcc.Input(
+                    id='website-url-input',
+                    type='text',
+                    placeholder='Enter website URL',
+                    style={'width': '100%', 'marginBottom': '10px'}
+                ),
+                html.Button('Submit', id='submit-button', n_clicks=0, style={'marginBottom': '20px'}),
+                dcc.Graph(id='result-graph')
+            ])
+        ]),
+
+        html.Hr(),
+
+        # Publication Management
+        dbc.Row([
+            dbc.Col(width=12, children=[
+                html.Div(style={'border': '1px solid black', 'padding': '15px'}, children=[
+                    html.H4("Manage Faculty Publications", style={'textAlign': 'center'}),
+                    dbc.Row([
+                        dbc.Col(md=6, children=[
+                            html.H5("Insert New Publication"),
+                            dbc.Input(id='faculty-id', placeholder='Faculty ID', type='number', style={'marginBottom': '10px'}),
+                            dbc.Input(id='publication-id', placeholder='Publication ID', type='number', style={'marginBottom': '10px'}),
+                            dbc.Input(id='title', placeholder='Title', type='text', style={'marginBottom': '10px'}),
+                            dbc.Input(id='venue', placeholder='Venue', type='text', style={'marginBottom': '10px'}),
+                            dbc.Input(id='year', placeholder='Year', type='number', style={'marginBottom': '10px'}),
+                            dbc.Input(id='num-citations', placeholder='Number of Citations', type='number', style={'marginBottom': '10px'}),
+                            dbc.Button("Insert Publication", id='insert-button', color='primary'),
+                            html.Div(id='insert-output', className='mt-2')
+                        ]),
+                        dbc.Col(md=6, children=[
+                            html.H5("Update Existing Publication"),
+                            dbc.Input(id='update-id', placeholder='Publication ID to Update', type='number', style={'marginBottom': '10px'}),
+                            dbc.Input(id='new-title', placeholder='New Title', type='text', style={'marginBottom': '10px'}),
+                            dbc.Button("Update Publication", id='update-button', color='warning'),
+                            html.Div(id='update-output', className='mt-2')
+                        ])
+                    ])
+                ])
+            ])
+        ]),
+
+        html.Hr(),
+
+        # Three Search Sections: Topic Experts | Similar Expertise | Faculty Profile
+        dbc.Row([
+            dbc.Col(md=12, lg=4, children=[
+                html.Div(style={'border': '1px solid black', 'padding': '10px', 'minHeight': '600px'}, children=[
+                    html.H4('Search for Topic Experts', style={'textAlign': 'center'}),
+                    dcc.Input(id='topic-keyword-input', type='text', placeholder='Enter Keyword', style={'width': '100%', 'marginBottom': '10px'}),
+                    html.Button('Submit', id='keyword-submit-button', n_clicks=0, style={'width': '100%', 'marginBottom': '10px'}),
+                    html.Div(id='topic-wrapper', children=[
+                        dcc.Tabs(id='topic-pane', value='interests', children=[
+                            dcc.Tab(label='Interests', value='interests'),
+                            dcc.Tab(label='Citations', value='citations'),
+                            dcc.Tab(label='KRC', value='krc')
+                        ])
+                    ])
+                ])
+            ]),
+            dbc.Col(md=12, lg=4, children=[
+                html.Div(style={'border': '1px solid black', 'padding': '10px', 'minHeight': '600px'}, children=[
+                    html.H4('Find People with Similar Expertise', style={'textAlign': 'center'}),
+                    dcc.Input(id='similarity-name-input', type='text', placeholder='Enter Faculty Name', style={'width': '100%', 'marginBottom': '10px'}),
+                    html.Button('Submit', id='similarity-submit-button', n_clicks=0, style={'width': '100%', 'marginBottom': '10px'}),
+                    html.Div(id='similarity-wrapper', children=[
+                        dcc.Tabs(id='similarity-pane', value='interests', children=[
+                            dcc.Tab(label='Interests', value='interests'),
+                            dcc.Tab(label='Publications', value='publications'),
+                            dcc.Tab(label='Coauthors', value='coauthors')
+                        ])
+                    ])
+                ])
+            ]),
+            dbc.Col(md=12, lg=4, children=[
+                html.Div(style={'border': '1px solid black', 'padding': '10px', 'minHeight': '600px'}, children=[
+                    html.H4('Faculty Profile Lookup', style={'textAlign': 'center'}),
+                    dcc.Input(id='profile-name-input', type='text', placeholder='Enter Faculty Name', style={'width': '100%', 'marginBottom': '10px'}),
+                    html.Button('Submit', id='profile-submit-button', n_clicks=0, style={'width': '100%', 'marginBottom': '10px'}),
+                    html.Div(id='profile-pane')
+                ])
+            ])
+        ])
+    ])
+])
+
 
 # Add controls to build the interaction
+
+# Word Cloud for similar research interests
+@app.callback(
+    Output("wordcloud-output", "src"),
+    Input("generate-wordcloud-button", "n_clicks"),
+    State("research-input", "value")
+)
+def generate_wordcloud(n_clicks, research_int):
+    if not n_clicks or not research_int:
+        return None
+
+    # Get matching faculty
+    faculty_data = get_faculty_with_same_research_interest(research_int)
+
+    if not faculty_data:
+        return None
+
+    # Combine names and university for frequency-like input
+    text_blob = " ".join([f"{f['faculty_name']} {f['university_name']}" for f in faculty_data])
+
+    # Generate word cloud image
+    wordcloud = WordCloud(width=800, height=400, background_color='white').generate(text_blob)
+
+    # Convert to image bytes
+    img_buffer = BytesIO()
+    wordcloud.to_image().save(img_buffer, format='PNG')
+    img_base64 = base64.b64encode(img_buffer.getvalue()).decode()
+
+    return f"data:image/png;base64,{img_base64}"
 
 # Check URL from the database and display the result
 @callback(
@@ -267,11 +455,16 @@ def check_url_graph(n_clicks, url):
     State('year', 'value'),
     State('num-citations', 'value')
 )
-def insert_pub_callback(n_clicks, faculty_id, pub_id, title, venue, year, num_citations):
+
+def insert_publication_callback(n_clicks, faculty_id, pub_id, title, venue, year, num_citations):
     if n_clicks:
-        insert_publication_transaction(faculty_id, pub_id, title, venue, year, num_citations)
-        return f"Attempted to insert publication: {title}"
+        if not all([faculty_id, pub_id, title, venue, year, num_citations]):
+            return "Please fill out all fields before submitting."
+
+        insert_result = insert_publication_transaction(faculty_id, pub_id, title, venue, year, num_citations)
+        return insert_result
     return ""
+   
 
 # Update a publication in the database
 @app.callback(
@@ -288,25 +481,6 @@ def update_title_callback(n_clicks, publication_id, new_title):
         result = update_publication_title(publication_id, new_title)
         return result  # This already returns a formatted message
     return ""
-    
-
-'''
-# Display research interests in a histogram
-@callback(
-    Output(component_id='histo-chart', component_property='figure'),
-    Input(component_id='raw_research_data_table', component_property='data')
-)
-def update_graph(data):
-    # Convert data to DataFrame for plotting
-    df = pd.DataFrame(data)
-    
-
-    # Create a histogram using Plotly Express
-    fig = px.histogram(df, x='research_interest', title='Research Interests Distribution',
-                       labels={'research_interest': 'Research Interest'},
-                       histfunc='count')
-    return fig
-'''
 
 # For the facult profile section
 @callback(
