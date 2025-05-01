@@ -44,7 +44,6 @@ Example input:
 photo_url = "https://www.cs.rochester.edu/u/www/u/james/home_files/image004.gif"
 website_url = "https://www.cs.rochester.edu/u/www/u/james/"
 '''
-
 def lookup_url(photo_url):
     connection = None 
     cursor = None
@@ -159,53 +158,8 @@ def research_interest():
             cursor.close()
             connection.close()
 
-'''
-Method to get faculty members with the same research interest
-This method takes a research interest string as input,
-and returns a list of faculty members who have similar research interests.
 
-It also checks if the words in the research interest stirng
-match the faculty members' research interests 
-'''
-
-# research_int = "Natural language understanding; Discourse; Knowledge representation; Common-sense reasoning; Planning"
-def get_faculty_with_same_research_interest(research_int):
-    result = []  # Initialize result to an empty list
-    try:
-        # Establish a connection to the database
-        connection = mysql.connector.connect(**database_config)
-        cursor = connection.cursor()
-
-        # Split the research_interest string into individual keywords
-        keywords = [word.strip().lower() for word in research_int.split(";")]
-
-        # Construct a dynamic WHERE clause to match any of the keywords
-        where_clause = " OR ".join([f"LOWER(f.research_interest) LIKE '%{keyword}%'" for keyword in keywords])
-
-        # Update the query to include the dynamic WHERE clause
-        select_query = (f'''SELECT f.name, u.name as university_name 
-                            FROM faculty f 
-                            JOIN university u ON f.university_id = u.id 
-                            WHERE {where_clause};''')
-
-        # Execute the query to fetch data
-        cursor.execute(select_query)
-
-        # Fetch the result of the query
-        result = [{"faculty_name": row[0], "university_name": row[1]} for row in cursor.fetchall()]
-
-    except Error as error:
-        print(f"Error: {error}")
-    
-    finally:
-        # Close the cursor and connection
-        if connection.is_connected():
-            cursor.close()
-            connection.close()
-
-    return result
-
-
+# Method to get faculty members with the same research interest
 def get_univ_research_interests(univ_name):
     result = []  # Initialize result to an empty list
     try:
@@ -262,7 +216,6 @@ venue = "Second International Conference on Principles of Knowledge Representati
 year = 1991
 num_citations = 73
 '''
-
 def insert_publication_transaction(faculty_id, id, title, venue, year, num_citations):
     try:
         connection = mysql.connector.connect(**database_config)
@@ -305,7 +258,7 @@ def insert_publication_transaction(faculty_id, id, title, venue, year, num_citat
 
 
 '''
-Method to update the publication title using a trigger and a transaction.
+Method to update the publication title using a trigger and a transaction
 Create a new table called publication_updates before the trigger
 to keep track of old and new titles during updates
 Insert the old and new titles into the publication_updates table
@@ -318,7 +271,6 @@ id = 2696813
 title = "Integrating programming by example and natural language programming"
 new_title = "Updated - Integrating programming by example and natural language programming"
 '''
-
 def update_publication_title(id, new_title):
     connection = None
     cursor = None
