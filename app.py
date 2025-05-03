@@ -339,8 +339,6 @@ def update_profile(n_clicks, faculty_name):
     
     data = loads(resp.content)['result']
 
-    print('*',data,'*')
-
     imgsrc = data['photoUrl']
     
     # show an image of the prof   
