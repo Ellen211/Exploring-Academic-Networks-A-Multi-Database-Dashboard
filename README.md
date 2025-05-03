@@ -1,82 +1,97 @@
-Akhilesh Khambekar and Ellen Siro 
+**Akhilesh Khambekar** and **Ellen Siro** 
+
+  
+### Exploring Academic Networks: A Multi-Database Dashboard for Faculty Expertise, Publications, and Collaboration Insights
+
+### Purpose:
+#### Application scenario:
+The application explores and analyzes academic data including faculty profiles, research interests, topic expertise, and institutional affiliations.
+
+#### Target users:
+Target users are students looking for faculty mentorship, graduate students choosing programs, academic researchers looking for collaborators or additional expertise on a topic, and administrators or analysts interested in university research trends and performance.
+
+#### Objectives:
+1. Match user research interests with faculty expertise.
+2. Explore faculty publication records and citations.
+3. Identify collaboration patterns through co-authorship and research similarity.
+4. Provide a centralized interface to access and manage academic data from multiple data sources.
+
+### Demo: 
+Give the link to your video demo. Read the video demo section below to understand what contents are expected in your demo.
+
+### Installation:
+1. Install the required dependencies like mysql.connector, plotly, pandas, and dash. They are all listed at the top of the Python files. All dependencies can be installed from `requirements.txt` using the command `pip install -r /path/to/requirements.txt`
+2. Input login credentials and connection details in the `config.py` file.
+
+### Usage: 
+
+#### Application Startup
+1. Run the server with `fastapi run server.py`
+2. Add the server url to the `backend_url` field of `config.py`
+3. Start the frontend by running `app.py`
+4. Navigate to the url in the output of running app.py
+
+#### How to use the application:  
+1. Research Matching: Input university names to find matching research interests using a word cloud and a research table. Topics that are most researched at a univerisity appear more prominent in the word cloud
+2. Faculty Lookup: Enter URLs to find faculty data from university pages. Other than finding faculty data, the function also scores the results based on how well they match the entered URLs and returns the top 3 results from the database. This input uses a fuzzy search algorithm to match similar but not exact queries
+3. Manage Publications: Insert or update publication data for faculty members.
+4. Expert Search: Search by keywords to find topic experts and explore tabs for interests, citations, or knowledge representation centers.
+5. Similarity Search: Find faculty with similar expertise based on publications, interests, or coauthors.
+6. Profile Lookup: Retrieve a faculty member's detailed academic profile. Find contact information, keywords, and publications.
+
+### Design: 
+* The application uses a single-page dashboard layout built with Plotly Dash. It includes the following major components:
+  * Header/Title section
+  * Word Cloud Panel: Handles word cloud generation and displays faculty data. This widget akes in the name of a University as input, and generates the word cloud based on the research of all professors at that university.
+  * Faculty Research Table: Allows the user to see each professor's research individually and more closely.
+  * Faculty URL-based search: To find out more about a particular professor, users can easily locate the personal websites of professors. This widget uses a fuzzy search algorithm to get the best matches for the queried professors.
+  * Publication insert Widget: Adds new research and publications to be added to the database in a secure and consistent manner.
+  * Publication Update Widget: Allows users to amend the data such as the title for papers in the database.
+  * Three-column layout for:
+    * Keyword-based expert search: Find the top experts for a topic by entering a keyword. Rank the results by interest score, total number of citations, or a wieghted metric based on scores and citations.
+    * Similarity search: If you know the area of expertise of a professor, and want to find out more, find others who have the most experience in a similar domain. Rank the results by overlapping interests, similar topic publications, and number of co-authored publications.
+    * Faculty profile lookup: Get the important information about a professor at a glance - contact information, research interests and publications.
+* Overall Architecture and Components:
+  * Frontend: Dash components (html, dcc, dash_table, and dash_bootstrap_components), plotly, requests, json, multi-processing, base64, io, wordcloud
+  * Backend:
+    * MySQL: Stores structured data (faculty, universities, publications).
+    * MongoDB: Likely used for flexible documents like publication metadata or scraped web content.
+    * Neo4j: Powers graph-based queries such as co-author networks or similarity calculations.
+    * FastAPI: to provide a REST interface to Neo4J and MongoDB.
 
 
-Title: Exploring Academic Networks: A Multi-Database Dashboard for Faculty Expertise, Publications, and Collaboration Insights
+### Implementation:  
+* The application is implemented using the following stack:
+  * Dash: For the frontend dashboard, layout, and interactive components.
+  * Dash Bootstrap Components (dbc): For styled layouts and form management.
+  * MySQL: For storing normalized academic data such as faculty, universities, and publications.
+  * Neo4j: For storing and querying graph data like faculty collaboration networks.
+  * MongoDB: For storing unstructured or semi-structured data like scraped profile content.
+  * FastAPI: Handles REST API requests to the backend to query MongoDB, Neo4J and MySQL.
+  * Other frameworks/tools/libraries used to realize the dashboard and functionalities:
+    * wordcloud and matplotlib for word cloud generation.
+    * pandas for data handling and table manipulation.
+    * plotly to create the graphs.
+    * urllib.parse to parse URLs from user input.
+    * rapidfuzz to allow for typos and variations in the URL
+    * networkx or direct Cypher queries (implied) for graph analysis.
 
-Purpose: 
-        - Application scenario:
-          The application explores and analyzes academic data including faculty profiles, research interests, topic expertise, and institutional affiliations.
-
-        - Target users:
-          Target users are students looking for faculty mentorship, academic researchers looking for collaborators, and administrators or analysts interested in university research trends and performance.
-
-        - Objectives:
-            1. Match user research interests with faculty expertise.
-            2. Explore faculty publication records and citations.
-            3. Identify collaboration patterns through co-authorship and research similarity.
-            4. Provide a centralized interface to access and manage academic data from multiple data sources.
-
-Demo: Give the link to your video demo. Read the video demo section below to understand what contents are expected in your demo.
-
-Installation: 
-             - Install the required dependencies like mysql.connector, plotly, pandas, and dash. They are all listed at the top of the Python files.
-             - Input login credentials and connection details in the config.py file.
-
-Usage: How to use the application:
-        1. Research Matching: Input university names to find matching research interests using a word cloud and a research table.
-        2. Faculty Lookup: Enter URLs to find faculty data from university pages. Other than finding faculty data, the function also scores the results based on how well they match the entered URLs and returns the top 3 results from the database.
-        3. Manage Publications: Insert or update publication data for faculty members.
-        4. Expert Search: Search by keywords to find experts and explore tabs for interests, citations, or knowledge representation centers.
-        5. Similarity Search: Find faculty with similar expertise based on publications, interests, or coauthors.
-        6. Profile Lookup: Retrieve a faculty member's detailed academic profile.
-
-Design: Design of the application
-        - The application uses a single-page dashboard layout built with Plotly Dash. It includes the following major components:
-            - Header/Title section
-            - Left Panel: Handles word cloud generation and displays faculty data.
-            - Main Dashboard Panel:
-                - Faculty URL-based search
-                - Publication management forms
-                - Three-column layout for:
-                    - Keyword-based expert search
-                    - Similarity search
-                    - Faculty profile lookup
-        - Overall Architecture and Components:
-            - Frontend: Dash components (html, dcc, dash_table, and dash_bootstrap_components), plotly, requests, json, multi-processing, base64, io, wordcloud
-            - Backend:
-                - MySQL: Stores structured data (faculty, universities, publications).
-                - MongoDB: Likely used for flexible documents like publication metadata or scraped web content.
-                - Neo4j: Powers graph-based queries such as co-author networks or similarity calculations.
+### Database Techniques:
+Database techniques that have been implemented and how they are implemented
+1. Indexing - Used in MySQL on the keyword field to efficiently retrieve the Keyword relevant Citation Value as we frequently make requests by keyword from table `computed_krcs_materialized`. For the similar faculty tables, both keyword and publication similarity (tables `faculty_keyword_matches` and `faculty_publication_matches` ), we use an index on the faculty name field to quickly retrieve data from a table with over 8 million items. We also use an index on the faculty name field in MongoDB to retrieve profile information of a professor based on name.
+2. View - On database setup, we use a view to calculate keyword relevant citations for the various keywords in the database. This is done to pre-compute the values, and then we materialize the view into the table `computed_krcs_materialized`
+3. REST API - We use the FastAPI Framework to create 4 endpoints: `/profile` to query MongoDB to get the profile information about a professor by name, `/keyword_faculty` to get the top ranked faculty for that keyword. We can specify 3 ranking criteria, which are Interest Keyword Score, Total number of citations, and Keyword-Relevant Citations, `/faculty_coauthors` to find the authors that a faculty member has most often colllaborated with on a publication, `/similar_faculty` to find pairs of faculty with the most similar sets of expertise, with the criterion being Intersection Over Union on either the Interests and Published Keyword Sets.
+4. Trigger - used in the title publication update function (update_publication_title in mysql_utils.py). The trigger is created before the update. In this function, a new SQL table called publication_updates is also created to keep track of all the updates made to the database.
+5. Transaction - used in the publication insertion function (insert_publication_transaction in mysql_utils.py). Transaction is commited (publication insertion is successful) if the publication does not already exist in the database and if the users enters all the required information; otherwise the transaction is rolled back (publication insertion is unsuccessful).
 
 
-Implementation: How the application is implemented
-                - The application is implemented using the following stack:
-                    - Dash: For the frontend dashboard, layout, and interactive components.
-                    - Dash Bootstrap Components (dbc): For styled layouts and form management.
-                    - MySQL: For storing normalized academic data such as faculty, universities, and publications. 
-                    - Neo4j: For storing and querying graph data like faculty collaboration networks.
-                    - MongoDB: For storing unstructured or semi-structured data like scraped profile content.
-                    - Other frameworks/tools/libraries used to realize the dashboard and functionalities:
-                        - wordcloud and matplotlib for word cloud generation.
-                        - pandas for data handling and table manipulation.
-                        - plotly to create the graphs.
-                        - urllib.parse to parse URLs from user input.
-                        - rapidfuzz to allow for typos and variations in the URL
-                        - networkx or direct Cypher queries (implied) for graph analysis.
+### Extra-Credit Capabilities: 
+What extra-credit capabilities have you developed if any? TODO when TA replies
 
-Database Techniques: Database techniques that have been implemented and how they are implemented
-                        1. Indexing - 
-                        2. View - 
-                        3. REST API - 
-                        4. Trigger - used in the title publication update function (update_publication_title in mysql_utils.py). The trigger is created before the update. In this function, a new SQL table called publication_updates is also created to keep track of all the updates made to the database.
-                        5. Transaction - used in the publication insertion function (insert_publication_transaction in mysql_utils.py). Transaction is commited (publication insertion is successful) if the publication does not already exist in the database and if the users enters all the required information; otherwise the transaction is rolled back (publication insertion is unsuccessful).
-
-
-Extra-Credit Capabilities: What extra-credit capabilities have you developed if any? 
-
-Contributions: Team members' contributions in terms of tasks done and time spent
+### Contributions:
+Team members' contributions in terms of tasks done and time spent
+              
               - Akhilesh:
-
               - Ellen:
                 - mysql_utils.py - spent about 21 hours
                     - Worked on the following methods:
