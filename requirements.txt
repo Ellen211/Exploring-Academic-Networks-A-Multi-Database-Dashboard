@@ -1,4 +1,12 @@
+dash==3.0.3
+dash_bootstrap_components==2.0.2
 fastapi==0.115.12
 mysql_connector_python==9.2.0
 neo4j==5.28.1
-pymongo==4.12.0
+pandas==2.2.3
+plotly==6.0.1
+pymongo==4.12.1
+rapidfuzz==3.13.0
+Requests==2.32.3
+SQLAlchemy==2.0.40
+wordcloud==1.9.4
