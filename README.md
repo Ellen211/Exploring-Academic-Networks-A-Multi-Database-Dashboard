@@ -1,11 +1,11 @@
 **Akhilesh Khambekar** and **Ellen Siro** 
 
   
-### Exploring Academic Networks: A Multi-Database Dashboard for Faculty Expertise, Publications, and Collaboration Insights
+### Exploring Academic Networks: A Multi-Database Dashboard for Faculty Expertise, Publications, Research, and Collaboration Insights
 
 ### Purpose:
 #### Application scenario:
-The application explores and analyzes academic data including faculty profiles, research interests, topic expertise, and institutional affiliations.
+The application analyzes academic data, including faculty profiles, research interests, topic expertise, and institutional affiliations.
 
 #### Target users:
 Target users are students looking for faculty mentorship, graduate students choosing programs, academic researchers looking for collaborators or additional expertise on a topic, and administrators or analysts interested in university research trends and performance.
@@ -83,10 +83,6 @@ Database techniques that have been implemented and how they are implemented
 3. REST API - We use the FastAPI Framework to create 4 endpoints: `/profile` to query MongoDB to get the profile information about a professor by name, `/keyword_faculty` to get the top ranked faculty for that keyword. We can specify 3 ranking criteria, which are Interest Keyword Score, Total number of citations, and Keyword-Relevant Citations, `/faculty_coauthors` to find the authors that a faculty member has most often colllaborated with on a publication, `/similar_faculty` to find pairs of faculty with the most similar sets of expertise, with the criterion being Intersection Over Union on either the Interests and Published Keyword Sets.
 4. Trigger - used in the title publication update function (update_publication_title in mysql_utils.py). The trigger is created before the update. In this function, a new SQL table called publication_updates is also created to keep track of all the updates made to the database.
 5. Transaction - used in the publication insertion function (insert_publication_transaction in mysql_utils.py). Transaction is commited (publication insertion is successful) if the publication does not already exist in the database and if the users enters all the required information; otherwise the transaction is rolled back (publication insertion is unsuccessful).
-
-
-### Extra-Credit Capabilities: 
-What extra-credit capabilities have you developed if any? TODO when TA replies
 
 ### Contributions:
 Team members' contributions in terms of tasks done and time spent
