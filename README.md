@@ -24,7 +24,6 @@ Give the link to your video demo. Read the video demo section below to understan
 2. Input login credentials and connection details in the `config.py` file.
 
 ### Usage: 
-
 #### Application Startup
 1. Run the server with `fastapi run server.py`
 2. Add the server url to the `backend_url` field of `config.py`
@@ -85,22 +84,21 @@ Database techniques that have been implemented and how they are implemented
 5. Transaction - used in the publication insertion function (insert_publication_transaction in mysql_utils.py). Transaction is commited (publication insertion is successful) if the publication does not already exist in the database and if the users enters all the required information; otherwise the transaction is rolled back (publication insertion is unsuccessful).
 
 ### Contributions:
-Team members' contributions in terms of tasks done and time spent
-              
-              - Akhilesh:
-              - Ellen:
-                - mysql_utils.py - spent about 21 hours
-                    - Worked on the following methods:
-                        - normalize_url_for_db
-                        - lookup_url
-                        - research_interest
-                        - insert_publication_transaction
-                        - update_publication_title
-                - app.py - spent about 16 hours 
-                    - Worked on:
-                        - Initial word cloud widget
-                        - Faculty Research Interests widget
-                        - Enter URL to Look up Faculty Members widget
-                        - Insert New Publication widget
-                        - Update Existing Publication widget
-                        - Layout and formatting the dashboard with bootstrap components
+* Team members' contributions in terms of tasks done and time spent
+  * Akhilesh:
+  * Ellen:
+    * mysql_utils.py - spent about 21 hours
+      * Worked on the following methods:
+        * normalize_url_for_db
+        * lookup_url
+        * research_interest
+        * insert_publication_transaction
+        * update_publication_title
+    * app.py - spent about 16 hours 
+      * Worked on:
+        * Initial word cloud widget
+        * Faculty Research Interests widget
+        * Enter URL to Look up Faculty Members widget
+        * Insert New Publication widget
+        * Update Existing Publication widget
+        * Layout and formatting the dashboard with bootstrap components
