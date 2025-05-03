@@ -1,3 +1,11 @@
+'''
+Provides an interface to MongoDB
+to enable querying of the backend document database MongoDB
+
+Performs MongoDB setup
+and responds to queries for faculty profiles by name
+'''
+
 from pymongo import MongoClient
 from pprint import pprint
 

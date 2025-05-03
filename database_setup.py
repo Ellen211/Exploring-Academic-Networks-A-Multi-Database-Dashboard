@@ -1,3 +1,10 @@
+'''
+This file performs all the operations that are needed to convert the 
+base data from MP3/MP4 to a state needed to support all functions for the
+project.
+
+Some of these operations include augmenting data, creating views, and creating indexes
+'''
 import mysql_utils
 import neo4j_utils
 import mongodb_utils
@@ -26,10 +33,10 @@ each step should only need to be done once
 def setup_all_databases():
 
     # create views
-    #mysql_utils.setup_database()
+    mysql_utils.setup_database()
 
     # create indexes
-    #mongodb_utils.setup_database(**mongodb_config)
+    mongodb_utils.setup_database(**mongodb_config)
     driver = neo4j_utils.get_neo4j_db(**neo4j_config)
 
     # do the similarity calculations for both interests and publication similarity

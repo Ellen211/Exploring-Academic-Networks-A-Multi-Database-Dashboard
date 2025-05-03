@@ -1,3 +1,9 @@
+'''
+Implements a REST API Server via the FastAPI framework
+
+to enable the frontend to request profiles, topic expertise, 
+and faculty similarity data from the backend
+'''
 from fastapi import FastAPI, HTTPException
 from mongodb_utils import get_db, get_faculty_profile
 from neo4j_utils import (

@@ -1,3 +1,15 @@
+'''
+Provides an interface to enable querying of
+the backend instance of Graph Database Neo5j
+
+Responds to queries for topic expertise ranked by interest score
+and total number of citations.
+Responds to requests for most frequent coauthors of request faculty
+
+Aggragates interest and publication keywords of faculty members
+in order to populate the faculty similarity databases in MySQL
+'''
+
 from neo4j import GraphDatabase, RoutingControl, Driver, EagerResult
 from pprint import pprint
 
