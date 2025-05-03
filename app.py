@@ -328,12 +328,18 @@ def update_profile(n_clicks, faculty_name):
     #make the request to the api
     resp = requests.get(backend_url + "/profile", {"faculty_name":faculty_name})
 
+    ret_div = []
+
+    if resp.status_code == 404:
+        ret_div.append(html.Div(children="Faculty Not Found", style={'display':'block', 'margin':'auto'}))
+        return ret_div
+
     if resp.status_code != 200:
         return None
     
     data = loads(resp.content)['result']
 
-    ret_div = []
+    print('*',data,'*')
 
     imgsrc = data['photoUrl']
     
@@ -406,6 +412,7 @@ def update_profile(n_clicks, faculty_name):
             html.Span(children=(", ".join([str(p) for p in pubs][:10])))
         ]))
 
+    
     return ret_div
 
 # for the keyword search pane
@@ -513,6 +520,11 @@ def generate_fig(url, args, score_name, tab_title, title_item, do_hover = False)
     #make the request
     resp = requests.get(url, args)
 
+    if resp.status_code == 404:
+        return dcc.Tab(label=tab_title, value=args['method'], children=[
+                            html.Div(children= "No Matches for " + tab_title, style={'display':'block', 'margin':'auto'})
+                        ])
+    
     if resp.status_code != 200:
         return None
     
@@ -553,4 +565,4 @@ def generate_fig(url, args, score_name, tab_title, title_item, do_hover = False)
 
 # Run the app
 if __name__ == '__main__':
-    app.run(debug=False)  
+    app.run(debug=True)  
