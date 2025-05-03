@@ -26,13 +26,13 @@ Give the link to your video demo. Read the video demo section below to understan
 ### Usage: 
 #### Application Startup
 1. Run the server with `fastapi run server.py`
-2. Add the server url to the `backend_url` field of `config.py`
+2. Add the server URL to the `backend_url` field of `config.py`
 3. Start the frontend by running `app.py`
-4. Navigate to the url in the output of running app.py
+4. Navigate to the URL in the output of running `app.py`
 
 #### How to use the application:  
-1. Research Matching: Input university names to find matching research interests using a word cloud and a research table. Topics that are most researched at a univerisity appear more prominent in the word cloud
-2. Faculty Lookup: Enter URLs to find faculty data from university pages. Other than finding faculty data, the function also scores the results based on how well they match the entered URLs and returns the top 3 results from the database. This input uses a fuzzy search algorithm to match similar but not exact queries
+1. Research Matching: Input university names to find matching research interests using a word cloud and a research table. Topics that are most researched at a university appear more prominent in the word cloud
+2. Faculty Lookup: Enter URLs to find faculty data from university pages. Besides finding faculty data, the function also scores the results based on how well they match the entered URLs and returns the top 3 results from the database. This input uses a fuzzy search algorithm to match similar but not exact queries
 3. Manage Publications: Insert or update publication data for faculty members.
 4. Expert Search: Search by keywords to find topic experts and explore tabs for interests, citations, or knowledge representation centers.
 5. Similarity Search: Find faculty with similar expertise based on publications, interests, or coauthors.
@@ -41,11 +41,11 @@ Give the link to your video demo. Read the video demo section below to understan
 ### Design: 
 * The application uses a single-page dashboard layout built with Plotly Dash. It includes the following major components:
   * Header/Title section
-  * Word Cloud Panel: Handles word cloud generation and displays faculty data. This widget akes in the name of a University as input, and generates the word cloud based on the research of all professors at that university.
-  * Faculty Research Table: Allows the user to see each professor's research individually and more closely.
+  * Word Cloud Panel: Handles word cloud generation and displays faculty data. This widget takes the name of a University as input, and generates the word cloud based on the research of all professors at that university.
+  * Faculty Research Table: Allows users to see each professor's research individually and more closely.
   * Faculty URL-based search: To find out more about a particular professor, users can easily locate the personal websites of professors. This widget uses a fuzzy search algorithm to get the best matches for the queried professors.
-  * Publication insert Widget: Adds new research and publications to be added to the database in a secure and consistent manner.
-  * Publication Update Widget: Allows users to amend the data such as the title for papers in the database.
+  * Publication insert Widget: Adds new publications to the database in a secure and consistent manner.
+  * Publication Update Widget: Allows users to amend the data by updating the titles for papers in the database.
   * Three-column layout for:
     * Keyword-based expert search: Find the top experts for a topic by entering a keyword. Rank the results by interest score, total number of citations, or a wieghted metric based on scores and citations.
     * Similarity search: If you know the area of expertise of a professor, and want to find out more, find others who have the most experience in a similar domain. Rank the results by overlapping interests, similar topic publications, and number of co-authored publications.
