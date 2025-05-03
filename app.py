@@ -30,7 +30,7 @@ app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 app.layout = html.Div([
     # Title
     html.Div(
-        children="Navigating the Academic World: Matching your Interests with Faculty Expertise",
+        children="Exploring Academic Networks: A Multi-Database Dashboard for Faculty Expertise, Publications, Research, and Collaboration Insights",
         style={'textAlign': 'center', 'color': 'darkblue', 'fontSize': 30, 'marginBottom': '20px'}
     ),
 
