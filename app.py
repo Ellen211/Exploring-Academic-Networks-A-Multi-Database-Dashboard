@@ -127,7 +127,7 @@ app.layout = html.Div([
         # Three Search Sections: Topic Experts | Similar Expertise | Faculty Profile
         dbc.Row([
             dbc.Col(md=12, lg=4, children=[
-                html.Div(style={'border': '1px solid black', 'padding': '10px', 'minHeight': '600px'}, children=[
+                html.Div(style={'border': '1px solid black', 'padding': '10px', 'minHeight': '700px'}, children=[
                     html.H4('Search for Topic Experts', style={'textAlign': 'center'}),
                     dcc.Input(id='topic-keyword-input', type='text', placeholder='Enter Keyword', style={'width': '100%', 'marginBottom': '10px'}),
                     html.Button('Submit', id='keyword-submit-button', n_clicks=0, style={'width': '100%', 'marginBottom': '10px'}),
@@ -141,7 +141,7 @@ app.layout = html.Div([
                 ])
             ]),
             dbc.Col(md=12, lg=4, children=[
-                html.Div(style={'border': '1px solid black', 'padding': '10px', 'minHeight': '600px'}, children=[
+                html.Div(style={'border': '1px solid black', 'padding': '10px', 'minHeight': '700px'}, children=[
                     html.H4('Find People with Similar Expertise', style={'textAlign': 'center'}),
                     dcc.Input(id='similarity-name-input', type='text', placeholder='Enter Faculty Name', style={'width': '100%', 'marginBottom': '10px'}),
                     html.Button('Submit', id='similarity-submit-button', n_clicks=0, style={'width': '100%', 'marginBottom': '10px'}),
@@ -155,7 +155,7 @@ app.layout = html.Div([
                 ])
             ]),
             dbc.Col(md=12, lg=4, children=[
-                html.Div(style={'border': '1px solid black', 'padding': '10px', 'minHeight': '600px'}, children=[
+                html.Div(style={'border': '1px solid black', 'padding': '10px', 'minHeight': '700px'}, children=[
                     html.H4('Faculty Profile Lookup', style={'textAlign': 'center'}),
                     dcc.Input(id='profile-name-input', type='text', placeholder='Enter Faculty Name', style={'width': '100%', 'marginBottom': '10px'}),
                     html.Button('Submit', id='profile-submit-button', n_clicks=0, style={'width': '100%', 'marginBottom': '10px'}),
@@ -361,6 +361,20 @@ def update_profile(n_clicks, faculty_name):
         ret_div.append(html.Div(children=[
             html.Span(children='Position: ', style={'font-weight':'bold'}),
             html.Span(children=position)
+        ]))
+
+    email = data['email']
+    if email is not None:
+        ret_div.append(html.Div(children=[
+            html.Span(children='Email: ', style={'font-weight':'bold'}),
+            html.Span(children=email)
+        ]))
+
+    phone = data['phone']
+    if phone is not None and len(phone) > 0:
+        ret_div.append(html.Div(children=[
+            html.Span(children='Phone: ', style={'font-weight':'bold'}),
+            html.Span(children= phone.replace(":", ""))
         ]))
 
     affiliation = data['affiliation']
