@@ -10,16 +10,16 @@ from mysql_utils import lookup_keyword_krc, find_similar_faculty_expertise
 
 from database_setup import setup_all_databases
 
-# perform database setup if necessary
-setup_needed = False
+from config import mongodb_config, neo4j_config, database_setup_needed
 
-if setup_needed:
+# perform database setup if necessary
+if database_setup_needed:
     setup_all_databases()
 
 # connect to databases
-mongo_instance, _ = get_db()
+mongo_instance, _ = get_db(**mongodb_config)
 
-neo4j_driver = get_neo4j_db()
+neo4j_driver = get_neo4j_db(**neo4j_config)
 
 # initiate the FastAPI server
 app = FastAPI()

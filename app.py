@@ -9,6 +9,8 @@ import base64
 from io import BytesIO
 from wordcloud import WordCloud
 
+from config import backend_url
+
 # Call the methods from mysql_utils.py to fetch data from the database
 from mysql_utils import research_interest, lookup_url, insert_publication_transaction, update_publication_title, get_univ_research_interests
 research_interest_data = research_interest()
@@ -182,9 +184,12 @@ def generate_wordcloud(n_clicks, research_int):
 
     if not research_data:
         return None
-
+        
     # Combine names and university for frequency-like input
-    text_blob = ", ".join([f['research_interest'] for f in research_data])
+    text_blob = ", ".join([f['research_interest'] for f in research_data if len(f['research_interest']) > 0])
+
+    if len(text_blob.strip()) == 0:
+        text_blob = "Computer Science"
 
     # Generate word cloud image
     wordcloud = WordCloud(width=800, height=400, background_color='white').generate(text_blob)
@@ -321,7 +326,7 @@ def update_profile(n_clicks, faculty_name):
         return None
 
     #make the request to the api
-    resp = requests.get("http://localhost:8000/profile", {"faculty_name":faculty_name})
+    resp = requests.get(backend_url + "/profile", {"faculty_name":faculty_name})
 
     if resp.status_code != 200:
         return None
@@ -411,17 +416,17 @@ def update_topic_graphs(keyword, n_clicks, active_tab):
 
     # make 3 concurrent requests to populate the 3 tabs
     with multiprocessing.Pool(processes=3) as pool:
-        result_figures = pool.starmap(generate_fig, [("http://localhost:8000/keyword_faculty", 
+        result_figures = pool.starmap(generate_fig, [(backend_url + "/keyword_faculty", 
                        {"keyword":keyword, "method":'interests'}, 
                        'score',
                        'Interests',
                        keyword), 
-                       ("http://localhost:8000/keyword_faculty", 
+                       (backend_url + "/keyword_faculty", 
                        {"keyword":keyword, "method":'citations'}, 
                        'num_citations',
                        'Citations',
                        keyword), 
-                       ("http://localhost:8000/keyword_faculty", 
+                       (backend_url + "/keyword_faculty", 
                        {"keyword":keyword, "method":'krc'},
                        'krc', 
                        'KRC',
@@ -459,19 +464,19 @@ def update_similarity_graphs(faculty_name, n_clicks, active_tab):
 
     # make 3 concurrent requests for the 3 tabs
     with multiprocessing.Pool(processes=3) as pool:
-        result_figures = pool.starmap(generate_fig, [("http://localhost:8000/similar_faculty", 
+        result_figures = pool.starmap(generate_fig, [(backend_url + "/similar_faculty", 
                        {"faculty_name":faculty_name, "method":'interests'}, 
                        'score',
                        'Interests',
                        faculty_name,
                        True), 
-                       ("http://localhost:8000/similar_faculty", 
+                       (backend_url + "/similar_faculty", 
                        {"faculty_name":faculty_name, "method":'publications'}, 
                        'score',
                        'Publications',
                        faculty_name,
                        True), 
-                       ("http://localhost:8000/faculty_coauthors", 
+                       (backend_url + "/faculty_coauthors", 
                        {"faculty_name":faculty_name, "method":'coauthors'},
                        'num_papers', 
                        'Coauthors',
@@ -534,4 +539,4 @@ def generate_fig(url, args, score_name, tab_title, title_item, do_hover = False)
 
 # Run the app
 if __name__ == '__main__':
-    app.run(debug=True)  
+    app.run(debug=False)  

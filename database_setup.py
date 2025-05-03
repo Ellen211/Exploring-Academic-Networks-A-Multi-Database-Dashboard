@@ -2,7 +2,7 @@ import mysql_utils
 import neo4j_utils
 import mongodb_utils
 
-from config import database_config
+from config import database_config, mongodb_config, neo4j_config
 
 from itertools import product
 
@@ -29,8 +29,8 @@ def setup_all_databases():
     #mysql_utils.setup_database()
 
     # create indexes
-    #mongodb_utils.setup_database()
-    driver = neo4j_utils.get_neo4j_db()
+    #mongodb_utils.setup_database(**mongodb_config)
+    driver = neo4j_utils.get_neo4j_db(**neo4j_config)
 
     # do the similarity calculations for both interests and publication similarity
     # We need to use sqlalchemy here instead of mysel_connector 

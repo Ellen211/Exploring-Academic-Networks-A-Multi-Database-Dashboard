@@ -6,11 +6,11 @@ All neo4j operations need a Driver object connected to the database
 
 This function creates and return this driver
 '''
-def get_neo4j_db(hostname : str = 'neo4j://localhost', port : int = 7687, 
-           name: str = 'neo4j', pw : str = 'ilovecs411') -> Driver:
-    uri = hostname + ':' + str(port)
+def get_neo4j_db(host : str = 'neo4j://localhost', port : int = 7687, 
+           name: str = 'neo4j', password : str = 'ilovecs411') -> Driver:
+    uri = host + ':' + str(port)
     try:
-        driver = GraphDatabase.driver(uri, auth=(name, pw))
+        driver = GraphDatabase.driver(uri, auth=(name, password))
         driver.verify_connectivity()
 
         print('Connected to Neo4j!')

@@ -2,16 +2,16 @@ from pymongo import MongoClient
 from pprint import pprint
 
 
-def get_db(database_name : str = 'academicworld', hostname: str = 'localhost', port: int = 27017) :
-    client = MongoClient(hostname, port)
+def get_db(database_name : str = 'academicworld', host: str = 'localhost', port: int = 27017) :
+    client = MongoClient(host, port)
 
     db = client[database_name]
 
     return db, client
 
-def setup_database():
+def setup_database(database_name : str = 'academicworld', host: str = 'localhost', port: int = 27017):
     #perform setup like indexes
-    db, client = get_db()
+    db, client = get_db(database_name, host, port)
 
     faculty_coll = get_collection(db, "faculty")
 
