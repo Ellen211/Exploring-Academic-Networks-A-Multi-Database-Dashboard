@@ -141,3 +141,5 @@ Database techniques that have been implemented and how they are implemented
         * Insert New Publication widget
         * Update Existing Publication widget
         * Layout and formatting the dashboard with bootstrap components
+    * config.py
+    * Links to Faculty's Websites
