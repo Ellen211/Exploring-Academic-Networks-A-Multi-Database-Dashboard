@@ -47,8 +47,8 @@ Give the link to your video demo. Read the video demo section below to understan
   * Publication insert Widget: Adds new publications to the database in a secure and consistent manner.
   * Publication Update Widget: Allows users to amend the data by updating the titles for papers in the database.
   * Three-column layout for:
-    * Keyword-based expert search: Find the top experts for a topic by entering a keyword. Rank the results by interest score, total number of citations, or a wieghted metric based on scores and citations.
-    * Similarity search: If you know the area of expertise of a professor, and want to find out more, find others who have the most experience in a similar domain. Rank the results by overlapping interests, similar topic publications, and number of co-authored publications.
+    * Keyword-based expert search: Find the top experts for a topic by entering a keyword. Rank the results by interest score, total number of citations, or a weighted metric based on scores and citations.
+    * Similarity search: If you know the area of expertise of a professor, and want to find out more, you can find others who have the most experience in a similar domain. Rank the results by overlapping interests, similar topic publications, and number of co-authored publications.
     * Faculty profile lookup: Get the important information about a professor at a glance - contact information, research interests and publications.
 * Overall Architecture and Components:
   * Frontend: Dash components (html, dcc, dash_table, and dash_bootstrap_components), plotly, requests, json, multi-processing, base64, io, wordcloud
