@@ -16,8 +16,8 @@ Target users are students looking for faculty mentorship, graduate students choo
 3. Identify collaboration patterns through co-authorship and research similarity.
 4. Provide a centralized interface to access and manage academic data from multiple data sources.
 
-### Demo: 
-Give the link to your video demo. Read the video demo section below to understand what contents are expected in your demo.
+### Demo Link: 
+https://drive.google.com/file/d/1_enAHyYVkgv6nQAxuwhWVS4OI0cVzdUO/view?usp=drive_link
 
 ### Installation:
 1. Install the required dependencies like mysql.connector, plotly, pandas, and dash. They are all listed at the top of the Python files. All dependencies can be installed from `requirements.txt` using the command `pip install -r /path/to/requirements.txt`
