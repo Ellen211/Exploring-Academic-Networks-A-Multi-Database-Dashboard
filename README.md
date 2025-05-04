@@ -86,7 +86,7 @@ Database techniques that have been implemented and how they are implemented
 ### Contributions:
 * Team members' contributions in terms of tasks done and time spent
   * Akhilesh:
-    * mongodb_utils.py
+    * mongodb_utils.py - Spent about 4 hours
         * Worked on the following methods:
           * get_db
           * setup_database
@@ -94,7 +94,7 @@ Database techniques that have been implemented and how they are implemented
           * get_faculty_profile
           * mongo_aggregate
           * Other debugging utils
-    * neo4j_utils.py
+    * neo4j_utils.py - SOent about 6 hours
       * Worked on the following methods:
           * get_neo4j_db
           * jsonify_neo4j_result
@@ -105,23 +105,23 @@ Database techniques that have been implemented and how they are implemented
           * get_faculty_aggregated_keywords
           * get_faculty_publication_aggregated_keywords
           * Other debugging utils
-    * mysql_utils.py
+    * mysql_utils.py - Spent About 4 hours
       * Worked on the following methods:
         * get_univ_research_interests
         * setup_database
         * lookup_keyword_krc
         * find_similar_faculty_expertise
-    * database_setup.py
+    * database_setup.py - Spent about 4 hours
       * Worked on the following methods:
         * setup_all_databases
         * setup_faculty_interest_overlaps
-    * server.py
+    * server.py - Spent about 8 hours
       * Worked on the following methods:
         * get_profile
         * get_faculty_by_keyword
         * get_coauthors
         * get_similar_faculty
-    * app.py
+    * app.py - Spent about 11 hours
       * Worked on:
         * Adding the topic expertise widget, similar faculty widget, and faculty profile widget
         * update_profile, update_topic_graphs, update_similarity_graphs, generate_fig
