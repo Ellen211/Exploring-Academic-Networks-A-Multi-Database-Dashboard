@@ -63,9 +63,9 @@ https://drive.google.com/file/d/1_enAHyYVkgv6nQAxuwhWVS4OI0cVzdUO/view?usp=drive
 * The application is implemented using the following stack:
   * Dash: For the frontend dashboard, layout, and interactive components.
   * Dash Bootstrap Components (dbc): For styled layouts and form management.
-  * MySQL: For storing normalized academic data such as faculty, universities, and publications.
-  * Neo4j: For storing and querying graph data like faculty collaboration networks.
-  * MongoDB: For storing unstructured or semi-structured data like scraped profile content.
+  * MySQL: For storing normalized academic data such as faculty, universities, and publications. Libraries used: mysql_connector_python, sqlalchemy
+  * Neo4j: For storing and querying graph data like faculty collaboration networks. Library used: neo4j
+  * MongoDB: For storing unstructured or semi-structured data like scraped profile content. Library used: pymongo
   * FastAPI: Handles REST API requests to the backend to query MongoDB, Neo4J and MySQL.
   * Other frameworks/tools/libraries used to realize the dashboard and functionalities:
     * wordcloud and matplotlib for word cloud generation.
